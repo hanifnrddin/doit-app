@@ -2,6 +2,7 @@ import 'package:doit_app/core/tema/tema.dart';
 import 'package:doit_app/core/tema/warna.dart';
 import 'package:doit_app/core/util/format.dart';
 import 'package:doit_app/core/widget/dasar.dart';
+import 'package:doit_app/core/widget/gerak.dart';
 import 'package:doit_app/core/widget/kaca.dart';
 import 'package:doit_app/features/penyedia/data/penyedia_repository.dart';
 import 'package:doit_app/features/penyedia/presentation/kartu_penyedia.dart';
@@ -186,10 +187,22 @@ class _CariLayarState extends ConsumerState<CariLayar> {
               return ListView.builder(
                 padding: const EdgeInsets.fromLTRB(tepi, 6, tepi, 24),
                 itemCount: hasil.length,
-                itemBuilder: (_, i) => KartuPenyedia(
-                  data: hasil[i],
-                  kategori: _kategori,
-                  ulangDari: widget.ulangDari,
+                addRepaintBoundaries: false,
+                findChildIndexCallback: (k) {
+                  final i = hasil.indexWhere(
+                    (d) => ValueKey(d.penyedia.id) == k,
+                  );
+                  return i < 0 ? null : i;
+                },
+                itemBuilder: (_, i) => PindahHalus(
+                  key: ValueKey(hasil[i].penyedia.id),
+                  versi: Object.hashAll([for (final d in hasil) d.penyedia.id]),
+                  child: KartuPenyedia(
+                    data: hasil[i],
+                    asal: 'cari',
+                    kategori: _kategori,
+                    ulangDari: widget.ulangDari,
+                  ),
                 ),
               );
             },

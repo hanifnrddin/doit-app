@@ -2,6 +2,7 @@ import 'package:doit_app/core/tema/tema.dart';
 import 'package:doit_app/core/tema/warna.dart';
 import 'package:doit_app/core/util/validasi.dart';
 import 'package:doit_app/core/widget/dasar.dart';
+import 'package:doit_app/core/widget/gerak.dart';
 import 'package:doit_app/core/widget/kaca.dart';
 import 'package:doit_app/demo/data_contoh.dart';
 import 'package:doit_app/demo/modus_demo.dart';
@@ -31,12 +32,12 @@ class PembukaLayar extends StatelessWidget {
                     const SizedBox(height: 8),
                     Column(
                       children: [
-                        const LogoDoIt(ukuran: 176),
+                        const Masuk(child: LogoDoIt(ukuran: 176)),
                         const SizedBox(height: 56),
-                        Text(
+                        JudulPerKata(
                           'Butuh bantuan?\nTeman kos siap',
-                          textAlign: TextAlign.center,
-                          style: context.teks.displaySmall,
+                          rata: TextAlign.center,
+                          gaya: context.teks.displaySmall,
                         ),
                         const SizedBox(height: 14),
                         Text(

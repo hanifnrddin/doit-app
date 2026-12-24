@@ -3,6 +3,7 @@ import 'package:doit_app/core/tema/warna.dart';
 import 'package:doit_app/core/util/format.dart';
 import 'package:doit_app/core/util/waktu.dart';
 import 'package:doit_app/core/widget/dasar.dart';
+import 'package:doit_app/core/widget/gerak.dart';
 import 'package:doit_app/core/widget/navbar.dart';
 import 'package:doit_app/features/akun/data/akun_repository.dart';
 import 'package:doit_app/features/foto/presentation/avatar.dart';
@@ -32,7 +33,7 @@ class DaftarChatLayar extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(tepi, 20, tepi, 14),
             child: Semantics(
               header: true,
-              child: Text('Chat', style: context.teks.headlineMedium),
+              child: JudulPerKata('Chat', gaya: context.teks.headlineMedium),
             ),
           ),
           Expanded(
@@ -61,6 +62,11 @@ class DaftarChatLayar extends ConsumerWidget {
                     NavbarDoIt.ruang(context),
                   ),
                   itemCount: daftar.length,
+                  addRepaintBoundaries: false,
+                  findChildIndexCallback: (k) {
+                    final i = daftar.indexWhere((p) => ValueKey(p.id) == k);
+                    return i < 0 ? null : i;
+                  },
                   itemBuilder: (_, i) {
                     final p = daftar[i];
                     final baru = chatBelumDibaca(
@@ -68,62 +74,70 @@ class DaftarChatLayar extends ConsumerWidget {
                       uid,
                       bacaan['$uid/${p.id}'],
                     );
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: KartuDoIt(
-                        padding: const EdgeInsets.all(14),
-                        saatDitekan: () => context.push('/obrolan/${p.id}'),
-                        child: Row(
-                          children: [
-                            AvatarDoIt(nama: p.namaLawan(uid)),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          p.namaLawan(uid),
-                                          style: context.teks.titleSmall,
+                    return PindahHalus(
+                      key: ValueKey(p.id),
+                      versi: Object.hashAll([for (final x in daftar) x.id]),
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: KartuDoIt(
+                          padding: const EdgeInsets.all(14),
+                          saatDitekan: () => context.push('/obrolan/${p.id}'),
+                          child: Row(
+                            children: [
+                              AvatarDoIt(nama: p.namaLawan(uid)),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            p.namaLawan(uid),
+                                            style: context.teks.titleSmall,
+                                          ),
                                         ),
-                                      ),
-                                      Text(
-                                        waktuRelatif(akhir(p), kini),
-                                        style: context.teks.bodySmall,
-                                      ),
-                                    ],
-                                  ),
-                                  Text(
-                                    p.pesanTerakhir?.teks ??
-                                        p.riwayat.last.jenis.label,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: context.teks.bodyMedium?.copyWith(
-                                      fontWeight: baru ? FontWeight.w700 : null,
-                                      color: baru ? null : context.warna.redup,
+                                        Text(
+                                          waktuRelatif(akhir(p), kini),
+                                          style: context.teks.bodySmall,
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                  Text(
-                                    rincianSingkat(p),
-                                    style: context.teks.bodySmall,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (baru)
-                              Semantics(
-                                label: 'Belum dibaca',
-                                child: const Padding(
-                                  padding: EdgeInsets.only(left: 10),
-                                  child: CircleAvatar(
-                                    radius: 5,
-                                    backgroundColor: WarnaDoIt.oranye,
-                                  ),
+                                    Text(
+                                      p.pesanTerakhir?.teks ??
+                                          p.riwayat.last.jenis.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: context.teks.bodyMedium?.copyWith(
+                                        fontWeight: baru
+                                            ? FontWeight.w700
+                                            : null,
+                                        color: baru
+                                            ? null
+                                            : context.warna.redup,
+                                      ),
+                                    ),
+                                    Text(
+                                      rincianSingkat(p),
+                                      style: context.teks.bodySmall,
+                                    ),
+                                  ],
                                 ),
                               ),
-                          ],
+                              if (baru)
+                                Semantics(
+                                  label: 'Belum dibaca',
+                                  child: const Padding(
+                                    padding: EdgeInsets.only(left: 10),
+                                    child: CircleAvatar(
+                                      radius: 5,
+                                      backgroundColor: WarnaDoIt.oranye,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     );

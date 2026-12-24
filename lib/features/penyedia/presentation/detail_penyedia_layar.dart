@@ -17,11 +17,20 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class DetailPenyediaLayar extends ConsumerWidget {
-  const new({required this.id, this.kategori, this.ulangDari, super.key});
+  const new({
+    required this.id,
+    this.kategori,
+    this.ulangDari,
+    this.asal = '',
+    super.key,
+  });
 
   final String id;
   final KategoriJasa? kategori;
   final String? ulangDari;
+
+  /// Layar tempat kartunya diketuk, supaya fotonya meluncur ke sini.
+  final String asal;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -59,16 +68,17 @@ class DetailPenyediaLayar extends ConsumerWidget {
                 judul: 'Penyedia tidak ditemukan',
                 isi: 'Mungkin akunnya sudah tidak aktif.',
               )
-            : _Isi(p),
+            : _Isi(p, asal),
       ),
     );
   }
 }
 
 class _Isi extends ConsumerWidget {
-  const new(this.p);
+  const new(this.p, this.asal);
 
   final Penyedia p;
+  final String asal;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -82,7 +92,10 @@ class _Isi extends ConsumerWidget {
           padding: const EdgeInsets.all(20),
           child: Column(
             children: [
-              AvatarDoIt(nama: p.nama, fotoId: p.fotoId, ukuran: 84),
+              Hero(
+                tag: '$asal-${p.id}',
+                child: AvatarDoIt(nama: p.nama, fotoId: p.fotoId, ukuran: 84),
+              ),
               const SizedBox(height: 14),
               Text(p.nama, style: context.teks.headlineSmall),
               if (p.kampus.isNotEmpty)

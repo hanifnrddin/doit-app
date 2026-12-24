@@ -2,6 +2,7 @@ import 'package:doit_app/core/tema/tampilan.dart';
 import 'package:doit_app/core/tema/tema.dart';
 import 'package:doit_app/core/tema/warna.dart';
 import 'package:doit_app/core/widget/dasar.dart';
+import 'package:doit_app/core/widget/gerak.dart';
 import 'package:doit_app/core/widget/navbar.dart';
 import 'package:doit_app/demo/modus_demo.dart';
 import 'package:doit_app/features/akun/data/akun_repository.dart';
@@ -167,48 +168,23 @@ class _KartuPeran extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final w = context.warna;
     if (penyedia != null) {
-      final peran = ref.watch(peranProvider);
-      Widget pilihan(Peran nilai, String label, IconData ikon) {
-        final dipilih = peran == nilai;
-        return Expanded(
-          child: Semantics(
-            selected: dipilih,
-            button: true,
-            child: Material(
-              color: dipilih ? w.tinta : Colors.transparent,
-              borderRadius: BorderRadius.circular(18),
-              child: InkWell(
-                key: Key('peran-${nilai.name}'),
-                borderRadius: BorderRadius.circular(18),
-                onTap: () => ref.read(peranProvider.notifier).ganti(nilai),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(ikon, size: 20, color: dipilih ? w.latar : w.redup),
-                      const SizedBox(width: 8),
-                      Text(
-                        label,
-                        style: context.teks.titleSmall?.copyWith(
-                          color: dipilih ? w.latar : w.redup,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+      return Masuk(
+        child: PilihanGeser<Peran>(
+          dipilih: ref.watch(peranProvider),
+          saatPilih: (p) => ref.read(peranProvider.notifier).ganti(p),
+          pilihan: const [
+            (
+              nilai: Peran.pelanggan,
+              label: 'Pelanggan',
+              ikon: Icons.shopping_bag_outlined,
+              kunci: Key('peran-pelanggan'),
             ),
-          ),
-        );
-      }
-
-      return KartuDoIt(
-        padding: const EdgeInsets.all(5),
-        child: Row(
-          children: [
-            pilihan(Peran.pelanggan, 'Pelanggan', Icons.shopping_bag_outlined),
-            pilihan(Peran.penyedia, 'Penyedia', Icons.handyman_outlined),
+            (
+              nilai: Peran.penyedia,
+              label: 'Penyedia',
+              ikon: Icons.handyman_outlined,
+              kunci: Key('peran-penyedia'),
+            ),
           ],
         ),
       );

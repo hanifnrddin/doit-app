@@ -3,6 +3,7 @@ import 'package:doit_app/core/tema/warna.dart';
 import 'package:doit_app/core/util/format.dart';
 import 'package:doit_app/core/util/waktu.dart';
 import 'package:doit_app/core/widget/dasar.dart';
+import 'package:doit_app/core/widget/gerak.dart';
 import 'package:doit_app/features/akun/data/akun_repository.dart';
 import 'package:doit_app/features/pesanan/domain/aturan_pesanan.dart';
 import 'package:doit_app/features/pesanan/domain/kategori_jasa.dart';
@@ -55,105 +56,111 @@ class KartuUtama extends StatelessWidget {
       StatusPesanan.diserahkan => ('Konfirmasi', '/detail/${p.id}'),
       _ => ('Lihat', '/detail/${p.id}'),
     };
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: WarnaDoIt.gradasiUtama,
-        borderRadius: BorderRadius.circular(Sudut.besar),
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          key: const Key('kartu-utama'),
-          borderRadius: BorderRadius.circular(Sudut.besar),
-          onTap: () => context.push('/detail/${p.id}'),
-          child: Stack(
-            children: [
-              Positioned(
-                right: 18,
-                top: 20,
-                child: Icon(
-                  p.kategori.ikon,
-                  size: 92,
-                  color: Colors.white.withValues(alpha: 0.38),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    LencanaDoIt(
-                      p.status.label,
-                      ikon: p.kategori.ikon,
-                      latar: Colors.white,
-                      warna: WarnaDoIt.hitam,
+    return Masuk(
+      child: Sentuh(
+        sudut: Sudut.besar,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: WarnaDoIt.gradasiUtama,
+            borderRadius: BorderRadius.circular(Sudut.besar),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              key: const Key('kartu-utama'),
+              borderRadius: BorderRadius.circular(Sudut.besar),
+              onTap: () => context.push('/detail/${p.id}'),
+              child: Stack(
+                children: [
+                  Positioned(
+                    right: 18,
+                    top: 20,
+                    child: Icon(
+                      p.kategori.ikon,
+                      size: 92,
+                      color: Colors.white.withValues(alpha: 0.38),
                     ),
-                    const SizedBox(height: 14),
-                    Padding(
-                      padding: const EdgeInsets.only(right: 96),
-                      child: Text(
-                        judulBerjalan(p),
-                        style: context.teks.headlineMedium?.copyWith(
-                          color: Colors.white,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        LencanaDoIt(
+                          p.status.label,
+                          ikon: p.kategori.ikon,
+                          latar: Colors.white,
+                          warna: WarnaDoIt.hitam,
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    KemajuanPesanan(
-                      langkah: p.status.langkah,
-                      penuh: Colors.white,
-                      kosong: Colors.white.withValues(alpha: 0.35),
-                    ),
-                    const SizedBox(height: 16),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(26),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(18, 6, 6, 6),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _labelBiaya(p),
-                                    style: context.teks.labelSmall?.copyWith(
-                                      color: WarnaDoIt.terang.redup,
-                                    ),
-                                  ),
-                                  Text(
-                                    rupiah(p.biayaAkhir),
-                                    style: context.teks.titleMedium?.copyWith(
-                                      color: WarnaDoIt.hitam,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                        const SizedBox(height: 14),
+                        Padding(
+                          padding: const EdgeInsets.only(right: 96),
+                          child: JudulPerKata(
+                            judulBerjalan(p),
+                            gaya: context.teks.headlineMedium?.copyWith(
+                              color: Colors.white,
                             ),
-                            FilledButton(
-                              key: const Key('aksi-utama'),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: WarnaDoIt.hitam,
-                                foregroundColor: Colors.white,
-                                minimumSize: const Size(72, 46),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 18,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        KemajuanPesanan(
+                          langkah: p.status.langkah,
+                          penuh: Colors.white,
+                          kosong: Colors.white.withValues(alpha: 0.35),
+                        ),
+                        const SizedBox(height: 16),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(26),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(18, 6, 6, 6),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        _labelBiaya(p),
+                                        style: context.teks.labelSmall
+                                            ?.copyWith(
+                                              color: WarnaDoIt.terang.redup,
+                                            ),
+                                      ),
+                                      Text(
+                                        rupiah(p.biayaAkhir),
+                                        style: context.teks.titleMedium
+                                            ?.copyWith(color: WarnaDoIt.hitam),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              onPressed: () => context.push(tujuan),
-                              child: Text(tombol),
+                                FilledButton(
+                                  key: const Key('aksi-utama'),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: WarnaDoIt.hitam,
+                                    foregroundColor: Colors.white,
+                                    minimumSize: const Size(72, 46),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 18,
+                                    ),
+                                  ),
+                                  onPressed: () => context.push(tujuan),
+                                  child: Text(tombol),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

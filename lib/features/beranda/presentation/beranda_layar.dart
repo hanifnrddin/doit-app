@@ -2,6 +2,7 @@ import 'package:doit_app/core/tema/tema.dart';
 import 'package:doit_app/core/tema/warna.dart';
 import 'package:doit_app/core/util/format.dart';
 import 'package:doit_app/core/widget/dasar.dart';
+import 'package:doit_app/core/widget/gerak.dart';
 import 'package:doit_app/core/widget/kaca.dart';
 import 'package:doit_app/core/widget/navbar.dart';
 import 'package:doit_app/features/akun/data/akun_repository.dart';
@@ -120,29 +121,32 @@ class _BerandaPelanggan extends ConsumerWidget {
             saatDitekan: () => context.push('/ubah-profil'),
           ),
           const SizedBox(height: 16),
-          Kaca(
-            sudut: 30,
-            padding: const EdgeInsets.fromLTRB(18, 6, 6, 6),
-            labelSemantik: 'Cari penyedia atau jasa',
-            saatDitekan: () => context.push('/cari'),
-            child: Row(
-              children: [
-                Icon(Icons.search_rounded, color: context.warna.tinta),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Cari penyedia atau jasa',
-                    style: context.teks.bodyMedium?.copyWith(
-                      color: context.warna.redup,
+          Masuk(
+            kaca: true,
+            child: Kaca(
+              sudut: 30,
+              padding: const EdgeInsets.fromLTRB(18, 6, 6, 6),
+              labelSemantik: 'Cari penyedia atau jasa',
+              saatDitekan: () => context.push('/cari'),
+              child: Row(
+                children: [
+                  Icon(Icons.search_rounded, color: context.warna.tinta),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Cari penyedia atau jasa',
+                      style: context.teks.bodyMedium?.copyWith(
+                        color: context.warna.redup,
+                      ),
                     ),
                   ),
-                ),
-                IconButton.filled(
-                  tooltip: 'Saring',
-                  onPressed: () => context.push('/cari?saring=1'),
-                  icon: const Icon(Icons.tune_rounded, size: 20),
-                ),
-              ],
+                  IconButton.filled(
+                    tooltip: 'Saring',
+                    onPressed: () => context.push('/cari?saring=1'),
+                    icon: const Icon(Icons.tune_rounded, size: 20),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -195,7 +199,8 @@ class _BerandaPelanggan extends ConsumerWidget {
                   )
                 : Column(
                     children: [
-                      for (final d in semua.take(4)) KartuPenyedia(data: d),
+                      for (final d in semua.take(4))
+                        KartuPenyedia(data: d, asal: 'beranda'),
                     ],
                   ),
           ),
@@ -217,24 +222,36 @@ class _PilihanKategori extends StatelessWidget {
         Expanded(
           child: Column(
             children: [
-              Kaca(
-                key: Key('kategori-${k.name}'),
-                sudut: 20,
-                labelSemantik: k.nama,
-                saatDitekan: () => context.push('/cari?jasa=${k.name}'),
-                child: SizedBox(
-                  height: 66,
-                  child: Center(
-                    child: Icon(k.ikon, size: 30, color: context.warna.aksen),
+              Masuk(
+                kaca: true,
+                child: Sentuh(
+                  sudut: 20,
+                  child: Kaca(
+                    key: Key('kategori-${k.name}'),
+                    sudut: 20,
+                    labelSemantik: k.nama,
+                    saatDitekan: () => context.push('/cari?jasa=${k.name}'),
+                    child: SizedBox(
+                      height: 66,
+                      child: Center(
+                        child: Icon(
+                          k.ikon,
+                          size: 30,
+                          color: context.warna.aksen,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
               const SizedBox(height: 7),
-              ExcludeSemantics(
-                child: Text(
-                  k.nama,
-                  textAlign: TextAlign.center,
-                  style: context.teks.labelSmall,
+              Masuk(
+                child: ExcludeSemantics(
+                  child: Text(
+                    k.nama,
+                    textAlign: TextAlign.center,
+                    style: context.teks.labelSmall,
+                  ),
                 ),
               ),
             ],
@@ -273,67 +290,72 @@ class _BerandaPenyedia extends ConsumerWidget {
             judul: siap ? 'Siap terima pesanan' : 'Sedang tutup',
           ),
           const SizedBox(height: 16),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: WarnaDoIt.gradasiUtama,
-              borderRadius: BorderRadius.circular(Sudut.besar),
-            ),
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                key: const Key('kartu-pendapatan'),
-                borderRadius: BorderRadius.circular(Sudut.besar),
-                onTap: () => context.push('/pendapatan'),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const LencanaDoIt(
-                        'Tujuh hari terakhir',
-                        ikon: Icons.insights_rounded,
-                        latar: Colors.white,
-                        warna: WarnaDoIt.hitam,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        rupiah(uang?.totalMinggu ?? 0),
-                        style: context.teks.displaySmall?.copyWith(
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 13,
+          Masuk(
+            child: Sentuh(
+              sudut: Sudut.besar,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: WarnaDoIt.gradasiUtama,
+                  borderRadius: BorderRadius.circular(Sudut.besar),
+                ),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    key: const Key('kartu-pendapatan'),
+                    borderRadius: BorderRadius.circular(Sudut.besar),
+                    onTap: () => context.push('/pendapatan'),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const LencanaDoIt(
+                            'Tujuh hari terakhir',
+                            ikon: Icons.insights_rounded,
+                            latar: Colors.white,
+                            warna: WarnaDoIt.hitam,
                           ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  'Belum lunas '
-                                  '${rupiah(uang?.belumLunas ?? 0)}',
-                                  style: context.teks.labelMedium?.copyWith(
+                          const SizedBox(height: 12),
+                          Text(
+                            rupiah(uang?.totalMinggu ?? 0),
+                            style: context.teks.displaySmall?.copyWith(
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(22),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 13,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'Belum lunas '
+                                      '${rupiah(uang?.belumLunas ?? 0)}',
+                                      style: context.teks.labelMedium?.copyWith(
+                                        color: WarnaDoIt.hitam,
+                                      ),
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 20,
                                     color: WarnaDoIt.hitam,
                                   ),
-                                ),
+                                ],
                               ),
-                              const Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 20,
-                                color: WarnaDoIt.hitam,
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),

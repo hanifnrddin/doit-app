@@ -1,6 +1,7 @@
 import 'package:doit_app/core/tema/tema.dart';
 import 'package:doit_app/core/tema/warna.dart';
 import 'package:doit_app/core/widget/dasar.dart';
+import 'package:doit_app/core/widget/gerak.dart';
 import 'package:doit_app/core/widget/navbar.dart';
 import 'package:doit_app/features/akun/data/akun_repository.dart';
 import 'package:doit_app/features/akun/domain/pengguna.dart';
@@ -33,25 +34,21 @@ class _DaftarPesananLayarState extends ConsumerState<DaftarPesananLayar> {
             padding: const EdgeInsets.fromLTRB(tepi, 20, tepi, 14),
             child: Semantics(
               header: true,
-              child: Text('Pesanan', style: context.teks.headlineMedium),
+              child: JudulPerKata('Pesanan', gaya: context.teks.headlineMedium),
             ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: tepi),
-            child: Wrap(
-              spacing: 8,
-              children: [
-                ChoiceChip(
-                  label: const Text('Berjalan'),
-                  selected: !_riwayat,
-                  onSelected: (_) => setState(() => _riwayat = false),
-                ),
-                ChoiceChip(
-                  label: const Text('Riwayat'),
-                  selected: _riwayat,
-                  onSelected: (_) => setState(() => _riwayat = true),
-                ),
-              ],
+            child: SizedBox(
+              width: 250,
+              child: PilihanGeser<bool>(
+                dipilih: _riwayat,
+                saatPilih: (v) => setState(() => _riwayat = v),
+                pilihan: const [
+                  (nilai: false, label: 'Berjalan', ikon: null, kunci: null),
+                  (nilai: true, label: 'Riwayat', ikon: null, kunci: null),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 10),
@@ -85,7 +82,16 @@ class _DaftarPesananLayarState extends ConsumerState<DaftarPesananLayar> {
                     NavbarDoIt.ruang(context),
                   ),
                   itemCount: tampil.length,
-                  itemBuilder: (_, i) => KartuPesanan(tampil[i]),
+                  addRepaintBoundaries: false,
+                  findChildIndexCallback: (k) {
+                    final i = tampil.indexWhere((p) => ValueKey(p.id) == k);
+                    return i < 0 ? null : i;
+                  },
+                  itemBuilder: (_, i) => PindahHalus(
+                    key: ValueKey(tampil[i].id),
+                    versi: Object.hashAll([for (final p in tampil) p.id]),
+                    child: KartuPesanan(tampil[i]),
+                  ),
                 );
               },
             ),

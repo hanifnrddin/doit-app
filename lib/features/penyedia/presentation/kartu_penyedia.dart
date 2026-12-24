@@ -31,9 +31,18 @@ final penyediaDekatProvider = Provider<AsyncValue<List<PenyediaDekat>>>((ref) {
 });
 
 class KartuPenyedia extends StatelessWidget {
-  const new({required this.data, this.kategori, this.ulangDari, super.key});
+  const new({
+    required this.data,
+    required this.asal,
+    this.kategori,
+    this.ulangDari,
+    super.key,
+  });
 
   final PenyediaDekat data;
+
+  /// Nama layar asal. Foto hanya meluncur ke profil, tidak antar daftar.
+  final String asal;
 
   /// Jasa yang sedang dicari, menentukan harga yang ditampilkan.
   final KategoriJasa? kategori;
@@ -48,8 +57,9 @@ class KartuPenyedia extends StatelessWidget {
     final jasa = penyedia.harga.containsKey(kategori)
         ? kategori!
         : penyedia.harga.keys.first;
-    final kueri = Uri(queryParameters: {'jasa': jasa.name, 'ulang': ?ulangDari})
-        .query;
+    final kueri = Uri(
+      queryParameters: {'jasa': jasa.name, 'asal': asal, 'ulang': ?ulangDari},
+    ).query;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: KartuDoIt(
@@ -58,7 +68,10 @@ class KartuPenyedia extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AvatarDoIt(nama: penyedia.nama, fotoId: penyedia.fotoId),
+            Hero(
+              tag: '$asal-${penyedia.id}',
+              child: AvatarDoIt(nama: penyedia.nama, fotoId: penyedia.fotoId),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

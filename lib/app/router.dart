@@ -121,6 +121,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           id: id(s),
           kategori: jasa(s),
           ulangDari: s.uri.queryParameters['ulang'],
+          asal: s.uri.queryParameters['asal'] ?? '',
         ),
       ),
       GoRoute(

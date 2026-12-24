@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:doit_app/core/tema/tema.dart';
 import 'package:doit_app/core/tema/warna.dart';
 import 'package:doit_app/core/util/galat.dart';
+import 'package:doit_app/core/widget/gerak.dart';
 import 'package:doit_app/core/widget/kaca.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -24,15 +25,18 @@ class KartuDoIt extends StatelessWidget {
   final Color? warna;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: warna ?? context.warna.permukaan,
-    borderRadius: BorderRadius.circular(Sudut.sedang),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: saatDitekan,
-      child: Padding(padding: padding, child: child),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final kartu = Material(
+      color: warna ?? context.warna.permukaan,
+      borderRadius: BorderRadius.circular(Sudut.sedang),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: saatDitekan,
+        child: Padding(padding: padding, child: child),
+      ),
+    );
+    return Masuk(child: saatDitekan == null ? kartu : Sentuh(child: kartu));
+  }
 }
 
 class JudulBagian extends StatelessWidget {
@@ -50,16 +54,18 @@ class JudulBagian extends StatelessWidget {
         Expanded(
           child: Semantics(
             header: true,
-            child: Text(judul, style: context.teks.titleLarge),
+            child: JudulPerKata(judul, gaya: context.teks.titleLarge),
           ),
         ),
         if (aksi != null)
-          TextButton(
-            onPressed: saatAksi,
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.only(left: 12),
+          Masuk(
+            child: TextButton(
+              onPressed: saatAksi,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.only(left: 12),
+              ),
+              child: Text(aksi!),
             ),
-            child: Text(aksi!),
           ),
       ],
     ),
@@ -278,31 +284,37 @@ class KeadaanKosong extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: w.aksenLembut,
-              shape: BoxShape.circle,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Icon(ikon, size: 32, color: w.aksen),
+          Masuk(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: w.aksenLembut,
+                shape: BoxShape.circle,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Icon(ikon, size: 32, color: w.aksen),
+              ),
             ),
           ),
           const SizedBox(height: 18),
-          Text(
+          JudulPerKata(
             judul,
-            style: context.teks.titleMedium,
-            textAlign: TextAlign.center,
+            gaya: context.teks.titleMedium,
+            rata: TextAlign.center,
           ),
           const SizedBox(height: 6),
-          Text(
-            isi,
-            textAlign: TextAlign.center,
-            style: context.teks.bodyMedium?.copyWith(color: w.redup),
+          Masuk(
+            child: Text(
+              isi,
+              textAlign: TextAlign.center,
+              style: context.teks.bodyMedium?.copyWith(color: w.redup),
+            ),
           ),
           if (aksi != null) ...[
             const SizedBox(height: 18),
-            FilledButton(onPressed: saatAksi, child: Text(aksi!)),
+            Masuk(
+              child: FilledButton(onPressed: saatAksi, child: Text(aksi!)),
+            ),
           ],
         ],
       ),
