@@ -1,3 +1,5 @@
+import 'package:doit_app/core/tema/tema.dart';
+import 'package:doit_app/core/widget/dasar.dart';
 import 'package:doit_app/demo/data_contoh.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -79,6 +81,19 @@ void main() {
     await app.ketuk(find.byKey(const Key('akun-admin')));
     expect(tester.takeException(), isNull);
     await app.tutup();
+  });
+
+  testWidgets('nilai rincian rata kanan', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: temaDoIt(Brightness.light),
+        home: const Scaffold(body: BarisRincian('Tarif dasar', 'Rp3.000')),
+      ),
+    );
+    expect(
+      tester.getTopRight(find.text('Rp3.000')).dx,
+      tester.getTopRight(find.byType(BarisRincian)).dx,
+    );
   });
 
   testWidgets('teks dan ukuran sentuh memenuhi pedoman aksesibilitas', (

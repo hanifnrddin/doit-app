@@ -404,6 +404,7 @@ class BarisRincian extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 5),
     child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Flexible(
@@ -415,7 +416,7 @@ class BarisRincian extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        Expanded(
+        Flexible(
           child: Text(
             nilai,
             textAlign: TextAlign.end,
