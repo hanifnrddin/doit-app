@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:doit_app/core/tema/tema.dart';
 import 'package:doit_app/core/tema/warna.dart';
 import 'package:doit_app/core/widget/dasar.dart';
 import 'package:doit_app/core/widget/kaca.dart';
@@ -91,43 +90,40 @@ class Kerangka extends ConsumerWidget {
   }
 
   Future<void> _pilihJasa(BuildContext context) async {
-    final k = await showModalBottomSheet<KategoriJasa>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(tepi, 0, tepi, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Butuh bantuan apa?', style: context.teks.headlineSmall),
-              const SizedBox(height: 14),
-              for (final k in KategoriJasa.values)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: KartuDoIt(
-                    key: Key('pilih-${k.name}'),
-                    saatDitekan: () => context.pop(k),
-                    child: Row(
-                      children: [
-                        Icon(k.ikon, color: context.warna.aksen, size: 28),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(k.nama, style: context.teks.titleSmall),
-                              Text(k.ringkas, style: context.teks.bodySmall),
-                            ],
-                          ),
+    final k = await bukaLembar<KategoriJasa>(
+      context,
+      Builder(
+        builder: (context) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Butuh bantuan apa?', style: context.teks.headlineSmall),
+            const SizedBox(height: 14),
+            for (final k in KategoriJasa.values)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: KartuDoIt(
+                  key: Key('pilih-${k.name}'),
+                  saatDitekan: () => context.pop(k),
+                  child: Row(
+                    children: [
+                      Icon(k.ikon, color: context.warna.aksen, size: 28),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(k.nama, style: context.teks.titleSmall),
+                            Text(k.ringkas, style: context.teks.bodySmall),
+                          ],
                         ),
-                        const Icon(Icons.chevron_right_rounded),
-                      ],
-                    ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded),
+                    ],
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );

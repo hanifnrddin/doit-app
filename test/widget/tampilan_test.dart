@@ -57,6 +57,30 @@ void main() {
     }
   }
 
+  testWidgets('panel bawah tidak meluap saat HP miring', (tester) async {
+    final app = await AppUji.buka(
+      tester,
+      sebagai: AkunContoh.pelanggan,
+      ukuran: const Size(700, 340),
+    );
+    await app.ketuk(find.byKey(const Key('tombol-pesan')));
+    expect(find.text('Butuh bantuan apa?'), findsOneWidget);
+    await app.ketuk(find.byKey(const Key('pilih-masak')));
+    await app.ketuk(find.byTooltip('Saring dan urutkan'));
+    await app.ketukTeks('Terapkan');
+    await app.ketuk(find.byTooltip('Kembali'));
+    await app.ketukTeks('Profil');
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('ganti-akun')),
+      120,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await app.ketuk(find.byKey(const Key('ganti-akun')));
+    await app.ketuk(find.byKey(const Key('akun-admin')));
+    expect(tester.takeException(), isNull);
+    await app.tutup();
+  });
+
   testWidgets('teks dan ukuran sentuh memenuhi pedoman aksesibilitas', (
     tester,
   ) async {

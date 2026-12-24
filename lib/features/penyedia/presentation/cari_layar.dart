@@ -105,10 +105,9 @@ class _CariLayarState extends ConsumerState<CariLayar> {
   }
 
   Future<void> _aturSaringan() async {
-    final hasil = await showModalBottomSheet<SaringanCari>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _LembarSaringan(_saringan),
+    final hasil = await bukaLembar<SaringanCari>(
+      context,
+      _LembarSaringan(_saringan),
     );
     if (hasil != null && mounted) setState(() => _saringan = hasil);
   }
@@ -218,69 +217,60 @@ class _LembarSaringanState extends State<_LembarSaringan> {
   late Urutan _urutan = widget.awal.urutan;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(tepi, 0, tepi, 14),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text('Jarak dari kosmu', style: context.teks.titleMedium),
+      const SizedBox(height: 10),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
         children: [
-          Text('Jarak dari kosmu', style: context.teks.titleMedium),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final j in const [null, 0.5, 1.0, 3.0])
-                ChoiceChip(
-                  label: Text(
-                    j == null
-                        ? 'Semua'
-                        : '≤ ${jarakTeks(j).replaceFirst('± ', '')}',
-                  ),
-                  selected: _jarak == j,
-                  onSelected: (_) => setState(() => _jarak = j),
-                ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          Text('Urutkan', style: context.teks.titleMedium),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final u in Urutan.values)
-                ChoiceChip(
-                  label: Text(u.label),
-                  selected: _urutan == u,
-                  onSelected: (_) => setState(() => _urutan = u),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _siap,
-            onChanged: (v) => setState(() => _siap = v),
-            title: Text(
-              'Hanya yang siap terima pesanan',
-              style: context.teks.titleSmall,
-            ),
-          ),
-          const SizedBox(height: 14),
-          TombolUtama(
-            label: 'Terapkan',
-            saatDitekan: () => context.pop(
-              SaringanCari(
-                jarakMaks: _jarak,
-                hanyaSiap: _siap,
-                urutan: _urutan,
+          for (final j in const [null, 0.5, 1.0, 3.0])
+            ChoiceChip(
+              label: Text(
+                j == null
+                    ? 'Semua'
+                    : '≤ ${jarakTeks(j).replaceFirst('± ', '')}',
               ),
+              selected: _jarak == j,
+              onSelected: (_) => setState(() => _jarak = j),
             ),
-          ),
         ],
       ),
-    ),
+      const SizedBox(height: 22),
+      Text('Urutkan', style: context.teks.titleMedium),
+      const SizedBox(height: 10),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final u in Urutan.values)
+            ChoiceChip(
+              label: Text(u.label),
+              selected: _urutan == u,
+              onSelected: (_) => setState(() => _urutan = u),
+            ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        value: _siap,
+        onChanged: (v) => setState(() => _siap = v),
+        title: Text(
+          'Hanya yang siap terima pesanan',
+          style: context.teks.titleSmall,
+        ),
+      ),
+      const SizedBox(height: 14),
+      TombolUtama(
+        label: 'Terapkan',
+        saatDitekan: () => context.pop(
+          SaringanCari(jarakMaks: _jarak, hanyaSiap: _siap, urutan: _urutan),
+        ),
+      ),
+    ],
   );
 }

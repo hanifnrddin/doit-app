@@ -47,7 +47,10 @@ String? arahkan({
     return _tanpaMasuk.contains(titipan) ? titipan : '/pembuka';
   }
   final p = pengguna.value;
-  if (p == null || p.id != uid.value) return tunggu();
+  if (p == null) return _tanpaMasuk.contains(jalur) ? null : tunggu();
+  // Baru berganti akun. Tetap di sini sampai datanya siap: mampir ke layar
+  // muat akan memasang kerangka utama dua kali selama animasi.
+  if (p.id != uid.value) return null;
   if (!p.lengkap) {
     return jalur == '/lengkapi' || jalur == '/lokasi' ? null : '/lengkapi';
   }

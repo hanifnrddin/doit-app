@@ -204,6 +204,26 @@ mixin AksiLayar<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 }
 
+/// Panel bawah yang bisa digulir, jadi isinya tetap terjangkau di layar
+/// pendek dan saat papan ketik terbuka.
+Future<T?> bukaLembar<T>(BuildContext context, Widget isi) =>
+    showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            tepi,
+            0,
+            tepi,
+            16 + MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: isi,
+        ),
+      ),
+    );
+
 void tampilkanPesan(BuildContext context, String pesan) =>
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()

@@ -148,17 +148,13 @@ class ProfilLayar extends ConsumerWidget {
     );
   }
 
-  void _pilihAkun(BuildContext context, ModusDemo demo) {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(tepi, 0, tepi, 16),
-          child: PilihanAkunContoh(demo: demo, sesudah: () => context.pop()),
-        ),
-      ),
-    );
-  }
+  void _pilihAkun(BuildContext context, ModusDemo demo) => bukaLembar<void>(
+    context,
+    Builder(
+      builder: (context) =>
+          PilihanAkunContoh(demo: demo, sesudah: () => context.pop()),
+    ),
+  );
 }
 
 /// Berganti peran, atau ajakan mendaftar sebagai Penyedia.

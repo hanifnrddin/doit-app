@@ -80,11 +80,7 @@ class _DetailPesananLayarState extends ConsumerState<DetailPesananLayar>
   }
 
   Future<void> _ulas(Pesanan p) async {
-    final terkirim = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => LembarUlasan(p),
-    );
+    final terkirim = await bukaLembar<bool>(context, LembarUlasan(p));
     if ((terkirim ?? false) && mounted) {
       tampilkanPesan(context, 'Makasih! Ulasanmu sudah tampil.');
     }
