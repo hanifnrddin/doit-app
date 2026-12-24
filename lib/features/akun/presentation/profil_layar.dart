@@ -85,23 +85,31 @@ class ProfilLayar extends ConsumerWidget {
               ),
           ]),
           const JudulBagian('Tampilan'),
-          SegmentedButton<ThemeMode>(
-            showSelectedIcon: false,
-            style: SegmentedButton.styleFrom(
-              backgroundColor: w.permukaan,
-              selectedBackgroundColor: w.tinta,
-              selectedForegroundColor: w.latar,
-              side: BorderSide(color: w.garis),
-              minimumSize: const Size(0, 48),
+          Masuk(
+            child: PilihanGeser<ThemeMode>(
+              dipilih: tampilan.mode,
+              saatPilih: (m) => ref.read(tampilanProvider.notifier).aturMode(m),
+              pilihan: const [
+                (
+                  nilai: ThemeMode.system,
+                  label: 'Ikut HP',
+                  ikon: null,
+                  kunci: null,
+                ),
+                (
+                  nilai: ThemeMode.light,
+                  label: 'Terang',
+                  ikon: null,
+                  kunci: null,
+                ),
+                (
+                  nilai: ThemeMode.dark,
+                  label: 'Gelap',
+                  ikon: null,
+                  kunci: null,
+                ),
+              ],
             ),
-            segments: const [
-              ButtonSegment(value: ThemeMode.system, label: Text('Ikut HP')),
-              ButtonSegment(value: ThemeMode.light, label: Text('Terang')),
-              ButtonSegment(value: ThemeMode.dark, label: Text('Gelap')),
-            ],
-            selected: {tampilan.mode},
-            onSelectionChanged: (s) =>
-                ref.read(tampilanProvider.notifier).aturMode(s.first),
           ),
           const SizedBox(height: 10),
           KartuDoIt(
