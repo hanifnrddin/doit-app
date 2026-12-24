@@ -1,0 +1,55 @@
+name: doit_app
+description: "DoIt, marketplace jasa antar mahasiswa kos"
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  cloud_firestore: ^7.3.0
+  firebase_auth: ^7.2.0
+  firebase_core: ^5.3.0
+  firebase_messaging: ^17.2.0
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_map: ^8.4.0
+  flutter_riverpod: ^3.5.0
+  geolocator: ^14.2.0
+  go_router: ^18.2.1
+  google_sign_in: ^7.2.0
+  http: ^1.7.0
+  image: ^4.14.0
+  image_picker: ^1.2.4
+  intl: ^0.20.3
+  latlong2: ^0.10.1
+  material_ui: ^1.1.0
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_launcher_icons: ^0.14.4
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  riverpod_lint: ^3.2.0
+  very_good_analysis: ^11.1.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/fonts/satoshi/
+  fonts:
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/poppins/Poppins-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/poppins/Poppins-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/poppins/Poppins-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/poppins/Poppins-Black.ttf
+          weight: 900
