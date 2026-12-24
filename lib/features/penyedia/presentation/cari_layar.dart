@@ -172,17 +172,15 @@ class _CariLayarState extends ConsumerState<CariLayar> {
                 saringan: _saringan,
               );
               if (hasil.isEmpty) {
-                return SingleChildScrollView(
-                  child: KeadaanKosong(
-                    ikon: _kategori?.ikon ?? Icons.search_off_rounded,
-                    judul: 'Belum ada yang cocok',
-                    isi: 'Coba perluas jaraknya atau pilih jasa lain.',
-                    aksi: 'Hapus saringan',
-                    saatAksi: () => setState(() {
-                      _saringan = const SaringanCari();
-                      _kategori = null;
-                    }),
-                  ),
+                return KeadaanKosong(
+                  ikon: _kategori?.ikon ?? Icons.search_off_rounded,
+                  judul: 'Belum ada yang cocok',
+                  isi: 'Coba perluas jaraknya atau pilih jasa lain.',
+                  aksi: 'Hapus saringan',
+                  saatAksi: () => setState(() {
+                    _saringan = const SaringanCari();
+                    _kategori = null;
+                  }),
                 );
               }
               return ListView.builder(

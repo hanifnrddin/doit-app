@@ -45,7 +45,7 @@ class WarnaDoIt extends ThemeExtension<WarnaDoIt> {
     garisKaca: Color(0xFFFFFFFF),
     navbar: Color(0xC7FFFFFF),
     garisNavbar: Color(0xFFFFFFFF),
-    cahaya: [Color(0xFFFBD9BF), Color(0xFFFCE3D0), Color(0xFFF9DCC6)],
+    cahaya: Color(0xFFFBD9BF),
     berhasil: Color(0xFF1B6B3A),
     berhasilLembut: Color(0xFFDDF1E4),
     bahaya: Color(0xFFB3261E),
@@ -64,7 +64,7 @@ class WarnaDoIt extends ThemeExtension<WarnaDoIt> {
     garisKaca: Color(0x24FFFFFF),
     navbar: Color(0xCC232326),
     garisNavbar: Color(0x24FFFFFF),
-    cahaya: [Color(0xFF5A2B0C), Color(0xFF33200F), Color(0xFF3A1F0D)],
+    cahaya: Color(0xFF5A2B0C),
     berhasil: Color(0xFF7FD79C),
     berhasilLembut: Color(0xFF1C3325),
     bahaya: Color(0xFFFFB4AB),
@@ -87,8 +87,8 @@ class WarnaDoIt extends ThemeExtension<WarnaDoIt> {
   final Color navbar;
   final Color garisNavbar;
 
-  /// Tiga sumber cahaya di latar.
-  final List<Color> cahaya;
+  /// Warna gradasi di bagian atas layar.
+  final Color cahaya;
   final Color berhasil;
   final Color berhasilLembut;
   final Color bahaya;

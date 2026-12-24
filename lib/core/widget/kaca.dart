@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:doit_app/core/tema/tampilan.dart';
 import 'package:doit_app/core/tema/tema.dart';
 import 'package:doit_app/core/tema/warna.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -102,63 +103,56 @@ class TombolKaca extends StatelessWidget {
   );
 }
 
-/// Latar bergradasi persik yang membuat efek kaca terlihat.
+/// Latar polos dengan gradasi yang hanya ada di bagian atas, sama kuat dari
+/// kiri ke kanan.
 class LatarDoIt extends StatelessWidget {
   const new({required this.child, super.key});
 
   final Widget child;
 
+  /// Bagian tinggi layar yang terkena gradasi.
+  static const double bagian = 0.34;
+
+  // Turun perlahan di kedua ujung supaya tidak terlihat garis batasnya.
+  static const _titik = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0];
+  static const _kuat = [1.0, 0.9, 0.65, 0.35, 0.1, 0.0];
+
   @override
   Widget build(BuildContext context) {
     final w = context.warna;
-    return BackdropGroup(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned.fill(
-            child: RepaintBoundary(
-              child: CustomPaint(painter: _Cahaya(w.latar, w.cahaya)),
-            ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: gayaSistem(Theme.of(context).brightness),
+      child: BackdropGroup(
+        child: ColoredBox(
+          color: w.latar,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Align(
+                alignment: Alignment.topCenter,
+                child: FractionallySizedBox(
+                  heightFactor: bagian,
+                  widthFactor: 1,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: _titik,
+                        colors: [
+                          for (final k in _kuat)
+                            Color.lerp(w.latar, w.cahaya, k)!,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              child,
+            ],
           ),
-          child,
-        ],
+        ),
       ),
     );
   }
-}
-
-class _Cahaya extends CustomPainter {
-  const new(this.latar, this.warna);
-
-  final Color latar;
-  final List<Color> warna;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = latar);
-    final titik = [
-      (Offset(size.width * 0.28, 0), size.width * 0.75),
-      (Offset(size.width * 1.02, size.height * 0.42), size.width * 0.62),
-      (Offset(0, size.height * 0.86), size.width * 0.6),
-    ];
-    for (final (i, (pusat, r)) in titik.indexed) {
-      final rect = Rect.fromCircle(center: pusat, radius: r);
-      canvas.drawRect(
-        rect,
-        Paint()
-          ..shader = RadialGradient(
-            colors: [
-              warna[i],
-              warna[i].withValues(alpha: 0.55),
-              warna[i].withValues(alpha: 0),
-            ],
-            stops: const [0, 0.45, 1],
-          ).createShader(rect),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Cahaya lama) =>
-      lama.latar != latar || lama.warna != warna;
 }

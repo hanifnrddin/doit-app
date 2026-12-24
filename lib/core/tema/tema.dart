@@ -1,5 +1,6 @@
 import 'package:doit_app/core/tema/font.dart';
 import 'package:doit_app/core/tema/warna.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Ukuran sudut yang dipakai di seluruh app.
@@ -11,6 +12,22 @@ abstract final class Sudut {
 
 /// Jarak tepi layar.
 const double tepi = 20;
+
+/// Ikon status bar dan navigasi sistem yang terbaca di atas latar app.
+SystemUiOverlayStyle gayaSistem(Brightness kecerahan) {
+  final ikon = kecerahan == Brightness.light
+      ? Brightness.dark
+      : Brightness.light;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: ikon,
+    // iOS memakai kebalikannya: kecerahan latar, bukan ikonnya.
+    statusBarBrightness: kecerahan,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarIconBrightness: ikon,
+    systemNavigationBarContrastEnforced: false,
+  );
+}
 
 ThemeData temaDoIt(Brightness kecerahan) {
   final terang = kecerahan == Brightness.light;
@@ -86,6 +103,7 @@ ThemeData temaDoIt(Brightness kecerahan) {
       scrolledUnderElevation: 0,
       centerTitle: true,
       foregroundColor: w.tinta,
+      systemOverlayStyle: gayaSistem(kecerahan),
       titleTextStyle: teks.titleMedium?.copyWith(fontFamily: FontDoIt.keluarga),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -129,8 +147,11 @@ ThemeData temaDoIt(Brightness kecerahan) {
       focusedErrorBorder: garis(w.bahaya, 1.6),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: w.permukaan,
-      selectedColor: w.tinta,
+      // Warna eksplisit per keadaan, supaya sorotan sentuh tidak menumpuk
+      // warna abu-abu di chip yang tidak dipilih.
+      color: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? w.tinta : w.permukaan,
+      ),
       side: BorderSide(color: w.garis),
       shape: pil,
       showCheckmark: false,

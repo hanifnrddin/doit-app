@@ -64,18 +64,17 @@ class _DaftarPesananLayarState extends ConsumerState<DaftarPesananLayar> {
                     if (p.status.berakhir == _riwayat) p,
                 ];
                 if (tampil.isEmpty) {
-                  return SingleChildScrollView(
-                    child: KeadaanKosong(
-                      ikon: Icons.receipt_long_outlined,
-                      judul: _riwayat
-                          ? 'Riwayatmu masih kosong'
-                          : 'Tidak ada pesanan berjalan',
-                      isi: pelanggan
-                          ? 'Pesanan jasamu akan muncul di sini.'
-                          : 'Pesanan dari Pelanggan akan muncul di sini.',
-                      aksi: pelanggan && !_riwayat ? 'Cari Penyedia' : null,
-                      saatAksi: () => context.push('/cari'),
-                    ),
+                  return KeadaanKosong(
+                    ikon: Icons.receipt_long_outlined,
+                    judul: _riwayat
+                        ? 'Riwayatmu masih kosong'
+                        : 'Tidak ada pesanan berjalan',
+                    isi: pelanggan
+                        ? 'Pesanan jasamu akan muncul di sini.'
+                        : 'Pesanan dari Pelanggan akan muncul di sini.',
+                    aksi: pelanggan && !_riwayat ? 'Cari Penyedia' : null,
+                    saatAksi: () => context.push('/cari'),
+                    ruangBawah: NavbarDoIt.ruang(context),
                   );
                 }
                 return ListView.builder(

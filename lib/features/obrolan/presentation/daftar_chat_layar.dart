@@ -46,12 +46,11 @@ class DaftarChatLayar extends ConsumerWidget {
                     if (p.chatTerbuka(kini) || p.pesanTerakhir != null) p,
                 ]..sort((a, b) => akhir(b).compareTo(akhir(a)));
                 if (daftar.isEmpty) {
-                  return const SingleChildScrollView(
-                    child: KeadaanKosong(
-                      ikon: Icons.chat_bubble_outline_rounded,
-                      judul: 'Belum ada chat',
-                      isi: 'Chat terbuka setelah pesanan diterima.',
-                    ),
+                  return KeadaanKosong(
+                    ikon: Icons.chat_bubble_outline_rounded,
+                    judul: 'Belum ada chat',
+                    isi: 'Chat terbuka setelah pesanan diterima.',
+                    ruangBawah: NavbarDoIt.ruang(context),
                   );
                 }
                 return ListView.builder(

@@ -1,5 +1,6 @@
 import 'package:doit_app/core/tema/tema.dart';
 import 'package:doit_app/core/widget/dasar.dart';
+import 'package:doit_app/core/widget/navbar.dart';
 import 'package:doit_app/demo/data_contoh.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -80,6 +81,30 @@ void main() {
     await app.ketuk(find.byKey(const Key('ganti-akun')));
     await app.ketuk(find.byKey(const Key('akun-admin')));
     expect(tester.takeException(), isNull);
+    await app.tutup();
+  });
+
+  testWidgets('layar kosong berada di tengah area di atas navbar', (
+    tester,
+  ) async {
+    final app = await AppUji.buka(tester, sebagai: AkunContoh.admin);
+    for (final (rute, judul) in [
+      ('/pesanan', 'Tidak ada pesanan berjalan'),
+      ('/chat', 'Belum ada chat'),
+    ]) {
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).go(rute);
+      await app.tenang();
+      final layar = tester.getRect(find.byType(Scaffold).first);
+      final kosong = find.ancestor(
+        of: find.text(judul),
+        matching: find.byType(Column),
+      );
+      final isi = tester.getRect(kosong.first);
+      expect(isi.center.dx, closeTo(layar.center.dx, 0.5), reason: rute);
+      final navbar = tester.getRect(find.byType(NavbarDoIt)).top;
+      final atas = tester.getRect(find.byType(KeadaanKosong)).top;
+      expect(isi.center.dy, closeTo((atas + navbar) / 2, 24), reason: rute);
+    }
     await app.tutup();
   });
 

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:doit_app/core/tema/tema.dart';
 import 'package:doit_app/core/tema/warna.dart';
 import 'package:doit_app/core/util/galat.dart';
@@ -229,6 +231,7 @@ void tampilkanPesan(BuildContext context, String pesan) =>
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(pesan)));
 
+/// Pesan untuk layar tanpa isi, selalu di tengah ruang yang tersedia.
 class KeadaanKosong extends StatelessWidget {
   const new({
     required this.ikon,
@@ -236,6 +239,7 @@ class KeadaanKosong extends StatelessWidget {
     required this.isi,
     this.aksi,
     this.saatAksi,
+    this.ruangBawah = 0,
     super.key,
   });
 
@@ -245,8 +249,29 @@ class KeadaanKosong extends StatelessWidget {
   final String? aksi;
   final VoidCallback? saatAksi;
 
+  /// Bagian bawah yang tertutup navbar, supaya tetap di tengah area terlihat.
+  final double ruangBawah;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, batas) {
+      final isi = Center(heightFactor: 1, child: _isi(context));
+      // Di dalam daftar tingginya bebas, jadi cukup di tengah mendatar.
+      if (!batas.hasBoundedHeight) return isi;
+      return SingleChildScrollView(
+        padding: EdgeInsets.only(bottom: ruangBawah),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: batas.maxWidth,
+            minHeight: max(0, batas.maxHeight - ruangBawah),
+          ),
+          child: Center(child: isi),
+        ),
+      );
+    },
+  );
+
+  Widget _isi(BuildContext context) {
     final w = context.warna;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 40),
