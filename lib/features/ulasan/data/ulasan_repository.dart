@@ -54,6 +54,8 @@ class UlasanRepository {
         t.perbarui('penyedia/${p.penyediaId}', {
           'jumlahBintang': (penyedia['jumlahBintang'] as num) + bintang,
           'jumlahUlasan': (penyedia['jumlahUlasan'] as num) + 1,
+          // Dipakai firestore.rules untuk mencocokkan rating dengan ulasannya.
+          'ulasanTerakhir': p.id,
         });
       }
     });

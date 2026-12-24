@@ -1,0 +1,5 @@
+{
+  "antarJemput": { "nama": "Antar Jemput", "satuan": "km", "tarifDasar": 5000 },
+  "laundry": { "nama": "Laundry", "satuan": "kg", "tarifDasar": 3000 },
+  "masak": { "nama": "Jasa Masak", "satuan": "porsi", "tarifDasar": 4000 }
+}

@@ -57,3 +57,7 @@ service-account*.json
 .dev.vars
 node_modules/
 .wrangler/
+konfig/firebase.json
+*.log
+worker/worker-configuration.d.ts
+android/.kotlin/

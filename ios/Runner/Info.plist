@@ -2,12 +2,20 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>FirebaseMessagingInstallationIdEnabled</key>
+	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Dipakai sekali saat kamu mengetuk "Pakai lokasi saya" untuk menaruh pin di peta.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Dipakai untuk mengambil foto profil dan foto KTM.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Dipakai untuk memilih foto profil dan foto KTM.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Doit App</string>
+	<string>DoIt</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

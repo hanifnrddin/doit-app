@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "doit-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-23",
+  "compatibility_flags": ["nodejs_compat"],
+  // Isi id setelah menjalankan: npx wrangler kv namespace create FOTO
+  "kv_namespaces": [{ "binding": "FOTO", "id": "ISI_ID_KV_FOTO" }],
+  // Tiap lima menit: pesanan Kedaluwarsa dan Selesai otomatis.
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "vars": {
+    "FIREBASE_PROJECT_ID": "ISI_PROJECT_ID",
+    "MIDTRANS_MODE": "sandbox"
+  },
+  // Rahasia diisi lewat `npx wrangler secret put NAMA`, bukan di berkas ini.
+  "secrets": {
+    "required": [
+      "FIREBASE_SERVICE_ACCOUNT",
+      "MIDTRANS_SERVER_KEY",
+      "MIDTRANS_SIGNATURE_KEY"
+    ]
+  },
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.05 }
+  }
+}

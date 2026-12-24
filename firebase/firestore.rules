@@ -1,0 +1,327 @@
+rules_version = '2';
+
+// Penjaga aturan bisnis DoIt. App memeriksa hal yang sama supaya pesannya
+// ramah, tapi yang menentukan adalah berkas ini. Cloudflare Worker memakai
+// akun layanan, jadi tidak melewati aturan ini.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function masuk() { return request.auth != null; }
+    function saya(uid) { return masuk() && request.auth.uid == uid; }
+    function admin() {
+      return masuk()
+        && exists(/databases/$(database)/documents/admin/$(request.auth.uid));
+    }
+    function baru() { return request.resource.data; }
+    function lama() { return resource.data; }
+    function berubah() { return baru().diff(lama()).affectedKeys(); }
+    // Jam HP boleh meleset sedikit.
+    function kiraKiraSekarang(t) {
+      return t is timestamp
+        && t > request.time - duration.value(5, 'm')
+        && t < request.time + duration.value(5, 'm');
+    }
+    function teks(t, maks) { return t is string && t.size() <= maks; }
+    function titik(t) {
+      return t.lat is number && t.lat >= -90 && t.lat <= 90
+        && t.lng is number && t.lng >= -180 && t.lng <= 180
+        && teks(t.label, 100) && teks(t.detail, 200);
+    }
+
+    // --- Akun ---------------------------------------------------------------
+
+    match /pengguna/{uid} {
+      allow get: if saya(uid);
+      allow create, update: if saya(uid)
+        && baru().keys().hasOnly(
+          ['nama', 'email', 'wa', 'izinkanWa', 'kos', 'fotoId'])
+        && teks(baru().nama, 80) && teks(baru().wa, 16)
+        && (baru().kos == null || titik(baru().kos));
+
+      match /perangkat/{id} {
+        allow read, delete: if saya(uid);
+        allow create, update: if saya(uid) && baru().fid == id;
+      }
+    }
+
+    // Admin ditambahkan dari Firebase Console.
+    match /admin/{uid} {
+      allow get: if saya(uid);
+    }
+
+    // --- Penyedia -----------------------------------------------------------
+
+    function hargaSah(h) {
+      return h is map && h.size() > 0
+        && h.keys().hasOnly(['antarJemput', 'laundry', 'masak'])
+        && (!('antarJemput' in h)
+          || (h.antarJemput is int && h.antarJemput >= 2000 && h.antarJemput <= 4000))
+        && (!('laundry' in h)
+          || (h.laundry is int && h.laundry >= 4000 && h.laundry <= 8000))
+        && (!('masak' in h)
+          || (h.masak is int && h.masak >= 8000 && h.masak <= 20000));
+    }
+
+    match /penyedia/{uid} {
+      allow read: if masuk();
+      // Hanya lahir dari pendaftaran yang disetujui di transaksi yang sama.
+      allow create: if admin()
+        && getAfter(/databases/$(database)/documents/pendaftaran/$(uid))
+          .data.status == 'disetujui'
+        && hargaSah(baru().harga)
+        && baru().jumlahBintang == 0 && baru().jumlahUlasan == 0
+        && baru().kos.detail == '';
+      allow update: if ubahSendiri(uid) || tambahRating(uid);
+
+      function ubahSendiri(uid) {
+        return saya(uid)
+          && berubah().hasOnly(['nama', 'fotoId', 'kos', 'harga', 'bio', 'siap'])
+          && teks(baru().nama, 80) && teks(baru().bio, 300)
+          && baru().siap is bool
+          && titik(baru().kos) && baru().kos.detail == ''
+          && hargaSah(baru().harga);
+      }
+      // Rating hanya naik bersama ulasan yang baru dibuat.
+      function tambahRating(uid) {
+        let id = baru().ulasanTerakhir;
+        let jalur = /databases/$(database)/documents/ulasan/$(id);
+        return masuk()
+          && berubah().hasOnly(['jumlahBintang', 'jumlahUlasan', 'ulasanTerakhir'])
+          && !exists(jalur)
+          && getAfter(jalur).data.penyediaId == uid
+          && getAfter(jalur).data.pelangganId == request.auth.uid
+          && baru().jumlahUlasan == lama().jumlahUlasan + 1
+          && baru().jumlahBintang
+            == lama().jumlahBintang + getAfter(jalur).data.bintang;
+      }
+    }
+
+    match /pendaftaran/{uid} {
+      allow get: if saya(uid) || admin();
+      allow list: if admin();
+      allow create: if saya(uid) && isianSah();
+      allow update: if (saya(uid) && lama().status == 'ditolak' && isianSah())
+        || (admin()
+          && lama().status == 'menunggu'
+          && baru().status in ['disetujui', 'ditolak']
+          && berubah().hasOnly(['status', 'alasan', 'fotoKtmId'])
+          && baru().fotoKtmId == null);
+
+      function isianSah() {
+        return baru().status == 'menunggu'
+          && teks(baru().nama, 80) && teks(baru().nim, 20)
+          && teks(baru().kampus, 100) && teks(baru().jurusan, 100)
+          && teks(baru().bio, 300)
+          && baru().fotoKtmId is string
+          && titik(baru().kos) && hargaSah(baru().harga)
+          && kiraKiraSekarang(baru().dibuatPada);
+      }
+    }
+
+    // --- Pesanan ------------------------------------------------------------
+
+    function maksJumlah(k) {
+      return k == 'antarJemput' ? 20 : (k == 'laundry' ? 15 : 10);
+    }
+
+    match /pesanan/{id} {
+      allow read: if masuk() && request.auth.uid in lama().pihak;
+      allow create: if pesananBaru();
+      allow update: if masuk() && request.auth.uid in lama().pihak && (
+        karenaWaktu() || terima() || tolak() || koreksi() || setujui()
+        || mulai() || serahkan() || konfirmasi() || batal()
+        || pilihMetode() || lunasTunai() || chat() || diulas()
+      );
+
+      function pesananBaru() {
+        let p = get(/databases/$(database)/documents/penyedia/$(baru().penyediaId)).data;
+        return saya(baru().pelangganId)
+          && baru().penyediaId != baru().pelangganId
+          && baru().pihak == [baru().pelangganId, baru().penyediaId]
+          && baru().status == 'menunggu'
+          && p.siap == true
+          && p.nama == baru().penyediaNama
+          && p.harga[baru().kategori] == baru().hargaSatuan
+          && baru().jumlah > 0
+          && baru().jumlah <= maksJumlah(baru().kategori)
+          && titik(baru().lokasi)
+          && (baru().kategori != 'antarJemput' || titik(baru().tujuan))
+          && (baru().jadwal == null || baru().jadwal > request.time)
+          && teks(baru().catatan, 300) && teks(baru().pelangganNama, 80)
+          && kiraKiraSekarang(baru().dibuatPada)
+          && baru().koreksi == null && baru().metode == null
+          && baru().lunasPada == null && baru().diserahkanPada == null
+          && baru().berakhirPada == null && baru().diulas == false
+          && baru().waPenyedia == '' && baru().pesanTerakhir == null
+          && baru().riwayat.size() == 1
+          && baru().riwayat[0].jenis == 'dibuat'
+          && baru().riwayat[0].oleh == request.auth.uid;
+      }
+
+      function pelanggan() { return request.auth.uid == lama().pelangganId; }
+      function penyedia() { return request.auth.uid == lama().penyediaId; }
+      function dari(s) { return lama().status == s; }
+      function ke(s) { return baru().status == s; }
+
+      // Riwayat hanya bertambah satu, atas nama yang melakukannya.
+      function tercatat(jenis, oleh) {
+        let n = lama().riwayat.size();
+        return baru().riwayat.size() == n + 1
+          && baru().riwayat[0:n] == lama().riwayat
+          && baru().riwayat[n].jenis == jenis
+          && baru().riwayat[n].oleh == oleh;
+      }
+      function dicatatSaya(jenis) {
+        return tercatat(jenis, request.auth.uid)
+          && kiraKiraSekarang(baru().riwayat[lama().riwayat.size()].pada);
+      }
+      function batasRespons() {
+        let batas = lama().dibuatPada + duration.value(30, 'm');
+        return lama().jadwal != null && lama().jadwal < batas
+          ? lama().jadwal : batas;
+      }
+
+      function karenaWaktu() {
+        return berubah().hasOnly(['status', 'riwayat', 'berakhirPada']) && (
+          (dari('menunggu') && ke('kedaluwarsa')
+            && request.time >= batasRespons()
+            && baru().berakhirPada == batasRespons()
+            && tercatat('kedaluwarsa', 'sistem'))
+          || (dari('diserahkan') && ke('selesai')
+            && request.time >= lama().diserahkanPada + duration.value(24, 'h')
+            && baru().berakhirPada
+              == lama().diserahkanPada + duration.value(24, 'h')
+            && tercatat('selesai', 'sistem')));
+      }
+      function terima() {
+        return penyedia() && dari('menunggu') && ke('diterima')
+          && request.time < batasRespons()
+          && berubah().hasOnly(['status', 'riwayat', 'waPenyedia'])
+          && teks(baru().waPenyedia, 16)
+          && dicatatSaya('diterima');
+      }
+      function tolak() {
+        return penyedia() && dari('menunggu') && ke('ditolak')
+          && berubah().hasOnly(['status', 'riwayat', 'alasan', 'berakhirPada'])
+          && teks(baru().alasan, 160)
+          && kiraKiraSekarang(baru().berakhirPada)
+          && dicatatSaya('ditolak');
+      }
+      function koreksi() {
+        let k = baru().koreksi;
+        return penyedia() && dari('diterima')
+          && berubah().hasOnly(['koreksi', 'riwayat'])
+          && lama().koreksi == null
+          && lama().kategori in ['antarJemput', 'laundry']
+          && k.jumlah > 0 && k.jumlah <= maksJumlah(lama().kategori)
+          && k.jumlah != lama().jumlah
+          && k.status == (k.jumlah > lama().jumlah ? 'menunggu' : 'berlaku')
+          && dicatatSaya('koreksiDiajukan');
+      }
+      function setujui() {
+        return pelanggan() && dari('diterima')
+          && berubah().hasOnly(['koreksi', 'riwayat'])
+          && lama().koreksi.status == 'menunggu'
+          && baru().koreksi.status == 'berlaku'
+          && baru().koreksi.jumlah == lama().koreksi.jumlah
+          && dicatatSaya('koreksiDisetujui');
+      }
+      function mulai() {
+        return penyedia() && dari('diterima') && ke('dikerjakan')
+          && berubah().hasOnly(['status', 'riwayat'])
+          && (lama().koreksi == null || lama().koreksi.status == 'berlaku')
+          && dicatatSaya('dikerjakan');
+      }
+      function serahkan() {
+        return penyedia() && dari('dikerjakan') && ke('diserahkan')
+          && berubah().hasOnly(['status', 'riwayat', 'diserahkanPada'])
+          && kiraKiraSekarang(baru().diserahkanPada)
+          && dicatatSaya('diserahkan');
+      }
+      function konfirmasi() {
+        return pelanggan() && dari('diserahkan') && ke('selesai')
+          && berubah().hasOnly(['status', 'riwayat', 'berakhirPada'])
+          && (lama().lunasPada != null || lama().metode == 'tunai')
+          && kiraKiraSekarang(baru().berakhirPada)
+          && dicatatSaya('selesai');
+      }
+      function batal() {
+        return ke('dibatalkan')
+          && berubah().hasOnly(['status', 'riwayat', 'alasan', 'berakhirPada'])
+          && teks(baru().alasan, 160)
+          && ((pelanggan() && lama().status in ['menunggu', 'diterima'])
+            || (penyedia() && dari('diterima') && baru().alasan.size() > 0))
+          && kiraKiraSekarang(baru().berakhirPada)
+          && dicatatSaya('dibatalkan');
+      }
+      function bisaDibayar() {
+        return lama().status in ['dikerjakan', 'diserahkan', 'selesai']
+          && lama().lunasPada == null;
+      }
+      function pilihMetode() {
+        return pelanggan() && bisaDibayar()
+          && berubah().hasOnly(['metode'])
+          && baru().metode in ['qris', 'ewallet', 'transfer', 'tunai'];
+      }
+      // Pembayaran online hanya bisa dilunasi oleh Worker.
+      function lunasTunai() {
+        return penyedia() && bisaDibayar()
+          && berubah().hasOnly(['metode', 'lunasPada', 'riwayat'])
+          && (lama().metode == null || lama().metode == 'tunai')
+          && baru().metode == 'tunai'
+          && kiraKiraSekarang(baru().lunasPada)
+          && dicatatSaya('lunas');
+      }
+      function chat() {
+        return berubah().hasOnly(['pesanTerakhir'])
+          && chatTerbuka(lama())
+          && baru().pesanTerakhir.oleh == request.auth.uid
+          && teks(baru().pesanTerakhir.teks, 130)
+          && kiraKiraSekarang(baru().pesanTerakhir.pada);
+      }
+      function diulas() {
+        return pelanggan() && dari('selesai')
+          && berubah().hasOnly(['diulas'])
+          && baru().diulas == true
+          && existsAfter(/databases/$(database)/documents/ulasan/$(id));
+      }
+
+      match /chat/{pesan} {
+        function pesanan() {
+          return get(/databases/$(database)/documents/pesanan/$(id)).data;
+        }
+        allow read: if masuk() && request.auth.uid in pesanan().pihak;
+        allow create: if masuk() && request.auth.uid in pesanan().pihak
+          && chatTerbuka(pesanan())
+          && baru().keys().hasOnly(['oleh', 'teks', 'pada'])
+          && baru().oleh == request.auth.uid
+          && teks(baru().teks, 1000) && baru().teks.size() > 0
+          && kiraKiraSekarang(baru().pada);
+      }
+    }
+
+    function chatTerbuka(p) {
+      return p.status in ['diterima', 'dikerjakan', 'diserahkan']
+        || (p.status in ['selesai', 'dibatalkan']
+          && request.time < p.berakhirPada + duration.value(24, 'h'));
+    }
+
+    match /ulasan/{id} {
+      allow read: if masuk();
+      allow create: if saya(baru().pelangganId) && ulasanSah();
+
+      function ulasanSah() {
+        let p = get(/databases/$(database)/documents/pesanan/$(id)).data;
+        return p.pelangganId == request.auth.uid
+          && p.penyediaId == baru().penyediaId
+          && p.kategori == baru().kategori
+          && p.status == 'selesai' && p.diulas == false
+          && getAfter(/databases/$(database)/documents/pesanan/$(id))
+            .data.diulas == true
+          && baru().bintang is int
+          && baru().bintang >= 1 && baru().bintang <= 5
+          && teks(baru().komentar, 300) && teks(baru().pelangganNama, 80)
+          && kiraKiraSekarang(baru().pada);
+      }
+    }
+  }
+}

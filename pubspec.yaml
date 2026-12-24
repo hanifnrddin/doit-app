@@ -53,3 +53,14 @@ flutter:
           weight: 700
         - asset: assets/fonts/poppins/Poppins-Black.ttf
           weight: 900
+
+flutter_launcher_icons:
+  image_path: assets/ikon/ikon.png
+  android: true
+  adaptive_icon_background: "#EA6A0A"
+  adaptive_icon_foreground: assets/ikon/ikon_depan.png
+  ios: true
+  remove_alpha_ios: true
+  web:
+    generate: true
+    image_path: assets/ikon/ikon.png
