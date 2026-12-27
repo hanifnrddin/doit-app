@@ -5,9 +5,11 @@ import {
 } from "@firebase/rules-unit-testing";
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
+  orderBy,
   query,
   setDoc,
   updateDoc,
@@ -50,6 +52,7 @@ const pesanan = (ubah = {}) => ({
   pihak: ["laras", "salsa"],
   status: "menunggu",
   jumlah: 3,
+  tarifDasar: 3000,
   hargaSatuan: 6000,
   lokasi: kos,
   tujuan: null,
@@ -387,5 +390,129 @@ describe("ulasan", () => {
     await assertFails(ulas("laras", { bintang: 9 }));
     await assertSucceeds(ulas("laras"));
     await assertFails(ulas("laras"));
+  });
+});
+
+describe("Admin", () => {
+  const tarif = (laundry = {}) => ({
+    antarJemput: { tarifDasar: 5000, hargaMin: 2000, hargaMaks: 4000, buka: true },
+    laundry: { tarifDasar: 3500, hargaMin: 7000, hargaMaks: 9000, buka: true, ...laundry },
+    masak: { tarifDasar: 4000, hargaMin: 8000, hargaMaks: 20000, buka: true },
+  });
+  const tentang = (uid) => [
+    () => getDocs(collection(db(uid), "pengguna")),
+    () => getDocs(collection(db(uid), "blokir")),
+    () => getDocs(collection(db(uid), "admin")),
+    () => getDocs(query(collection(db(uid), "pesanan"), orderBy("dibuatPada", "desc"))),
+    () => setDoc(doc(db(uid), "pengaturan/tarif"), tarif()),
+    () => setDoc(doc(db(uid), "pengaturan/pengumuman"), { teks: "Halo", pada: kini() }),
+    () => setDoc(doc(db(uid), "blokir/gilang"), { alasan: "Penipuan", pada: kini() }),
+  ];
+  beforeEach(() => isi("admin/bos", { sejak: kini() }));
+
+  it("melihat dan mengatur semuanya, orang lain tidak", async () => {
+    await isi("pesanan/p1", pesanan());
+    for (const x of tentang("laras")) await assertFails(x());
+    for (const x of tentang("bos")) await assertSucceeds(x());
+  });
+
+  it("tidak bisa membaca chat", async () => {
+    await isi("pesanan/p1", pesanan({ status: "dikerjakan" }));
+    await isi("pesanan/p1/chat/c", { oleh: "laras", teks: "Hai", pada: kini() });
+    await assertFails(getDocs(collection(db("bos"), "pesanan/p1/chat")));
+  });
+
+  it("membatalkan dengan alasan, kecuali yang sudah lunas", async () => {
+    const batal = () => ({
+      status: "dibatalkan",
+      alasan: "Melanggar aturan",
+      berakhirPada: kini(),
+      catatan: catat("dibatalkan", "bos"),
+    });
+    await assertSucceeds(coba("bos", { status: "dikerjakan" }, batal()));
+    await assertFails(coba("orang", { status: "dikerjakan" }, batal()));
+    await assertFails(
+      coba("bos", { status: "dikerjakan" }, { ...batal(), alasan: "" }),
+    );
+    await assertFails(
+      coba("bos", { status: "dikerjakan", lunasPada: kini() }, batal()),
+    );
+    await assertFails(coba("bos", { status: "selesai" }, batal()));
+  });
+
+  it("menyelesaikan yang dikerjakan, tapi tidak bisa melunasi", async () => {
+    const selesai = () => ({
+      status: "selesai",
+      berakhirPada: kini(),
+      catatan: catat("selesai", "bos"),
+    });
+    await assertSucceeds(coba("bos", { status: "diserahkan" }, selesai()));
+    await assertFails(coba("bos", { status: "diterima" }, selesai()));
+    await assertFails(
+      coba(
+        "bos",
+        { status: "dikerjakan" },
+        { metode: "tunai", lunasPada: kini(), catatan: catat("lunas", "bos") },
+      ),
+    );
+  });
+
+  it("akun yang diblokir tidak bisa memesan, chat, atau buka jasa", async () => {
+    await isi("pesanan/p1", pesanan({ status: "diterima" }));
+    await isi("penyedia/salsa", penyedia({ siap: false }));
+    const buka = () => updateDoc(doc(db("salsa"), "penyedia/salsa"), { siap: true });
+    const kirim = () =>
+      setDoc(doc(db("salsa"), "pesanan/p1/chat/c"), {
+        oleh: "salsa",
+        teks: "Hai",
+        pada: kini(),
+      });
+    await isi("blokir/salsa", { alasan: "Penipuan", pada: kini() });
+    await assertFails(buka());
+    await assertFails(kirim());
+    await assertSucceeds(getDoc(doc(db("salsa"), "blokir/salsa")));
+    await assertFails(deleteDoc(doc(db("salsa"), "blokir/salsa")));
+    await assertSucceeds(deleteDoc(doc(db("bos"), "blokir/salsa")));
+    await assertSucceeds(buka());
+    await assertSucceeds(kirim());
+    await isi("blokir/laras", { alasan: "Penipuan", pada: kini() });
+    await assertFails(setDoc(doc(db("laras"), "pesanan/p2"), pesanan()));
+  });
+
+  it("sesama Admin tidak bisa diblokir", () =>
+    assertFails(
+      setDoc(doc(db("bos"), "blokir/bos"), { alasan: "Iseng", pada: kini() }),
+    ));
+
+  it("tarif baru berlaku untuk pesanan dan harga berikutnya", async () => {
+    await isi("pengaturan/tarif", tarif());
+    const buat = (id, ubah) =>
+      setDoc(doc(db("laras"), `pesanan/${id}`), pesanan(ubah));
+    // Harga tersimpan 6000 dihitung sebagai batas bawah baru.
+    await assertFails(buat("a"));
+    await assertFails(buat("b", { hargaSatuan: 7000 }));
+    await assertSucceeds(buat("c", { hargaSatuan: 7000, tarifDasar: 3500 }));
+    const jasa = (d) => updateDoc(doc(db("salsa"), "penyedia/salsa"), d);
+    await assertSucceeds(jasa({ siap: false }));
+    await assertSucceeds(jasa({ siap: true }));
+    await assertFails(jasa({ harga: { laundry: 6500 } }));
+    await assertSucceeds(jasa({ harga: { laundry: 7500 } }));
+    await isi("pengaturan/tarif", tarif({ buka: false }));
+    await assertFails(buat("d", { hargaSatuan: 7500, tarifDasar: 3500 }));
+  });
+
+  it("menolak tarif yang tidak masuk akal", async () => {
+    const simpan = (l) => setDoc(doc(db("bos"), "pengaturan/tarif"), tarif(l));
+    await assertFails(simpan({ hargaMaks: 1000 }));
+    await assertFails(simpan({ tarifDasar: -1 }));
+    await assertFails(simpan({ buka: "ya" }));
+  });
+
+  it("menghapus ulasan hanya boleh menurunkan rating", async () => {
+    await isi("penyedia/salsa", penyedia({ jumlahBintang: 5, jumlahUlasan: 1 }));
+    const p = doc(db("bos"), "penyedia/salsa");
+    await assertFails(updateDoc(p, { jumlahBintang: 10, jumlahUlasan: 2 }));
+    await assertFails(updateDoc(p, { harga: { laundry: 4000 } }));
+    await assertSucceeds(updateDoc(p, { jumlahBintang: 0, jumlahUlasan: 0 }));
   });
 });

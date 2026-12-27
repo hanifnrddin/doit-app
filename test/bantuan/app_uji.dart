@@ -91,7 +91,7 @@ class AppUji {
     await ketukTeks('Profil');
     await ketuk(find.byKey(const Key('ganti-akun')));
     await ketuk(find.byKey(Key('akun-${akun.name}')));
-    await ketukTeks('Beranda');
+    await ketukTeks(akun == AkunContoh.admin ? 'Ringkasan' : 'Beranda');
   }
 
   /// Menutup app dan menunggu penyimpanan tertunda selesai.

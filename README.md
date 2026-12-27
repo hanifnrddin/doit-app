@@ -26,7 +26,7 @@ tanpa akun. Di layar Masuk ada tiga akun contoh.
 |---|---|---|
 | Laras Putri | Pelanggan | Memesan, menyetujui koreksi, membayar, chat, mengulas |
 | Salsa Maharani | Penyedia | Menerima pesanan, mengoreksi jumlah, melihat pendapatan |
-| Admin DoIt | Admin | Meninjau pendaftaran Penyedia |
+| Admin DoIt | Admin | Ringkasan, semua pesanan, pengguna dan blokir, tarif, pengumuman, tinjau pendaftaran |
 
 Ganti akun kapan saja lewat **Profil → Ganti akun contoh**.
 

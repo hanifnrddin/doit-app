@@ -241,6 +241,7 @@
           ],
           "status": "menunggu",
           "jumlah": 3.0,
+          "tarifDasar": 3000,
           "hargaSatuan": 6500,
           "lokasi": {
             "lat": -7.7713,
@@ -767,6 +768,7 @@
           ],
           "status": "menunggu",
           "jumlah": 3.0,
+          "tarifDasar": 3000,
           "hargaSatuan": 6500,
           "lokasi": {
             "lat": -7.7713,
@@ -944,6 +946,7 @@
           ],
           "status": "menunggu",
           "jumlah": 3.0,
+          "tarifDasar": 3000,
           "hargaSatuan": 6500,
           "lokasi": {
             "lat": -7.7713,
@@ -1034,6 +1037,7 @@
           ],
           "status": "menunggu",
           "jumlah": 3.0,
+          "tarifDasar": 3000,
           "hargaSatuan": 6500,
           "lokasi": {
             "lat": -7.7713,
@@ -1100,6 +1104,437 @@
               "keterangan": ""
             }
           ]
+        }
+      }
+    ]
+  },
+  {
+    "sebagai": "admin",
+    "tulisan": [
+      {
+        "aksi": "tulis",
+        "jalur": "pengaturan/tarif",
+        "data": {
+          "antarJemput": {
+            "tarifDasar": 5000,
+            "hargaMin": 2000,
+            "hargaMaks": 4000,
+            "buka": true
+          },
+          "laundry": {
+            "tarifDasar": 3500,
+            "hargaMin": 7000,
+            "hargaMaks": 9000,
+            "buka": true
+          },
+          "masak": {
+            "tarifDasar": 4000,
+            "hargaMin": 8000,
+            "hargaMaks": 20000,
+            "buka": true
+          }
+        }
+      }
+    ]
+  },
+  {
+    "sebagai": "admin",
+    "tulisan": [
+      {
+        "aksi": "tulis",
+        "jalur": "pengaturan/pengumuman",
+        "data": {
+          "teks": "Libur 1 Januari",
+          "pada": {
+            "$selisihMs": 0
+          }
+        }
+      }
+    ]
+  },
+  {
+    "sebagai": "laras",
+    "tulisan": [
+      {
+        "aksi": "tulis",
+        "jalur": "pesanan/id5",
+        "data": {
+          "kode": "DO-REKAM",
+          "kategori": "laundry",
+          "pelangganId": "laras",
+          "pelangganNama": "Laras",
+          "penyediaId": "salsa",
+          "penyediaNama": "Salsa Maharani",
+          "pihak": [
+            "laras",
+            "salsa"
+          ],
+          "status": "menunggu",
+          "jumlah": 3.0,
+          "tarifDasar": 3500,
+          "hargaSatuan": 7000,
+          "lokasi": {
+            "lat": -7.7713,
+            "lng": 110.3775,
+            "label": "Kos Melati",
+            "detail": "kamar 12"
+          },
+          "tujuan": null,
+          "jadwal": null,
+          "catatan": "Kemeja dipisah",
+          "waPelanggan": "",
+          "waPenyedia": "",
+          "koreksi": null,
+          "metode": null,
+          "lunasPada": null,
+          "dibuatPada": {
+            "$selisihMs": 0
+          },
+          "diserahkanPada": null,
+          "berakhirPada": null,
+          "alasan": "",
+          "diulas": false,
+          "riwayat": [
+            {
+              "jenis": "dibuat",
+              "pada": {
+                "$selisihMs": 0
+              },
+              "oleh": "laras",
+              "keterangan": ""
+            }
+          ],
+          "pesanTerakhir": null
+        }
+      }
+    ]
+  },
+  {
+    "sebagai": "salsa",
+    "tulisan": [
+      {
+        "aksi": "perbarui",
+        "jalur": "pesanan/id5",
+        "data": {
+          "status": "diterima",
+          "riwayat": [
+            {
+              "jenis": "dibuat",
+              "pada": {
+                "$selisihMs": 0
+              },
+              "oleh": "laras",
+              "keterangan": ""
+            },
+            {
+              "jenis": "diterima",
+              "pada": {
+                "$selisihMs": 0
+              },
+              "oleh": "salsa",
+              "keterangan": ""
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "sebagai": "salsa",
+    "tulisan": [
+      {
+        "aksi": "perbarui",
+        "jalur": "pesanan/id5",
+        "data": {
+          "status": "dikerjakan",
+          "riwayat": [
+            {
+              "jenis": "dibuat",
+              "pada": {
+                "$selisihMs": 0
+              },
+              "oleh": "laras",
+              "keterangan": ""
+            },
+            {
+              "jenis": "diterima",
+              "pada": {
+                "$selisihMs": 0
+              },
+              "oleh": "salsa",
+              "keterangan": ""
+            },
+            {
+              "jenis": "dikerjakan",
+              "pada": {
+                "$selisihMs": 0
+              },
+              "oleh": "salsa",
+              "keterangan": ""
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "sebagai": "admin",
+    "tulisan": [
+      {
+        "aksi": "perbarui",
+        "jalur": "pesanan/id5",
+        "data": {
+          "status": "selesai",
+          "berakhirPada": {
+            "$selisihMs": 0
+          },
+          "riwayat": [
+            {
+              "jenis": "dibuat",
+              "pada": {
+                "$selisihMs": 0
+              },
+              "oleh": "laras",
+              "keterangan": ""
+            },
+            {
+              "jenis": "diterima",
+              "pada": {
+                "$selisihMs": 0
+              },
+              "oleh": "salsa",
+              "keterangan": ""
+            },
+            {
+              "jenis": "dikerjakan",
+              "pada": {
+                "$selisihMs": 0
+              },
+              "oleh": "salsa",
+              "keterangan": ""
+            },
+            {
+              "jenis": "selesai",
+              "pada": {
+                "$selisihMs": 0
+              },
+              "oleh": "admin",
+              "keterangan": "Diselesaikan Admin"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "sebagai": "salsa",
+    "tulisan": [
+      {
+        "aksi": "perbarui",
+        "jalur": "pesanan/id5",
+        "data": {
+          "metode": "tunai",
+          "lunasPada": {
+            "$selisihMs": 0
+          },
+          "riwayat": [
+            {
+              "jenis": "dibuat",
+              "pada": {
+                "$selisihMs": 0
+              },
+              "oleh": "laras",
+              "keterangan": ""
+            },
+            {
+              "jenis": "diterima",
+              "pada": {
+                "$selisihMs": 0
+              },
+              "oleh": "salsa",
+              "keterangan": ""
+            },
+            {
+              "jenis": "dikerjakan",
+              "pada": {
+                "$selisihMs": 0
+              },
+              "oleh": "salsa",
+              "keterangan": ""
+            },
+            {
+              "jenis": "selesai",
+              "pada": {
+                "$selisihMs": 0
+              },
+              "oleh": "admin",
+              "keterangan": "Diselesaikan Admin"
+            },
+            {
+              "jenis": "lunas",
+              "pada": {
+                "$selisihMs": 0
+              },
+              "oleh": "salsa",
+              "keterangan": "Tunai"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "sebagai": "laras",
+    "tulisan": [
+      {
+        "aksi": "tulis",
+        "jalur": "pesanan/id6",
+        "data": {
+          "kode": "DO-REKAM",
+          "kategori": "laundry",
+          "pelangganId": "laras",
+          "pelangganNama": "Laras",
+          "penyediaId": "salsa",
+          "penyediaNama": "Salsa Maharani",
+          "pihak": [
+            "laras",
+            "salsa"
+          ],
+          "status": "menunggu",
+          "jumlah": 3.0,
+          "tarifDasar": 3500,
+          "hargaSatuan": 7000,
+          "lokasi": {
+            "lat": -7.7713,
+            "lng": 110.3775,
+            "label": "Kos Melati",
+            "detail": "kamar 12"
+          },
+          "tujuan": null,
+          "jadwal": null,
+          "catatan": "Kemeja dipisah",
+          "waPelanggan": "",
+          "waPenyedia": "",
+          "koreksi": null,
+          "metode": null,
+          "lunasPada": null,
+          "dibuatPada": {
+            "$selisihMs": 0
+          },
+          "diserahkanPada": null,
+          "berakhirPada": null,
+          "alasan": "",
+          "diulas": false,
+          "riwayat": [
+            {
+              "jenis": "dibuat",
+              "pada": {
+                "$selisihMs": 0
+              },
+              "oleh": "laras",
+              "keterangan": ""
+            }
+          ],
+          "pesanTerakhir": null
+        }
+      }
+    ]
+  },
+  {
+    "sebagai": "admin",
+    "tulisan": [
+      {
+        "aksi": "perbarui",
+        "jalur": "pesanan/id6",
+        "data": {
+          "status": "dibatalkan",
+          "berakhirPada": {
+            "$selisihMs": 0
+          },
+          "alasan": "Penipuan",
+          "riwayat": [
+            {
+              "jenis": "dibuat",
+              "pada": {
+                "$selisihMs": 0
+              },
+              "oleh": "laras",
+              "keterangan": ""
+            },
+            {
+              "jenis": "dibatalkan",
+              "pada": {
+                "$selisihMs": 0
+              },
+              "oleh": "admin",
+              "keterangan": "Admin: Penipuan"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "sebagai": "admin",
+    "tulisan": [
+      {
+        "aksi": "hapus",
+        "jalur": "ulasan/id0"
+      },
+      {
+        "aksi": "perbarui",
+        "jalur": "penyedia/salsa",
+        "data": {
+          "jumlahBintang": 0,
+          "jumlahUlasan": 0
+        }
+      }
+    ]
+  },
+  {
+    "sebagai": "admin",
+    "tulisan": [
+      {
+        "aksi": "tulis",
+        "jalur": "blokir/salsa",
+        "data": {
+          "alasan": "Penipuan",
+          "pada": {
+            "$selisihMs": 0
+          }
+        }
+      },
+      {
+        "aksi": "perbarui",
+        "jalur": "penyedia/salsa",
+        "data": {
+          "siap": false
+        }
+      }
+    ]
+  },
+  {
+    "sebagai": "admin",
+    "tulisan": [
+      {
+        "aksi": "hapus",
+        "jalur": "blokir/salsa"
+      }
+    ]
+  },
+  {
+    "sebagai": "admin",
+    "tulisan": [
+      {
+        "aksi": "hapus",
+        "jalur": "penyedia/salsa"
+      },
+      {
+        "aksi": "perbarui",
+        "jalur": "pendaftaran/salsa",
+        "data": {
+          "status": "ditolak",
+          "alasan": "Bukan mahasiswa lagi"
         }
       }
     ]

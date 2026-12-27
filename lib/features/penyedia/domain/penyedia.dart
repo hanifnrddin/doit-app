@@ -1,5 +1,6 @@
 import 'package:doit_app/features/lokasi/domain/titik_lokasi.dart';
 import 'package:doit_app/features/pesanan/domain/kategori_jasa.dart';
+import 'package:doit_app/features/pesanan/domain/tarif.dart';
 import 'package:flutter/foundation.dart';
 
 Map<String, int> hargaKeMap(Map<KategoriJasa, int> harga) => {
@@ -54,6 +55,24 @@ class Penyedia {
   final int jumlahBintang;
   final int jumlahUlasan;
   final String? fotoId;
+
+  /// Yang dilihat Pelanggan: tanpa jasa yang ditutup Admin, dan harga di luar
+  /// rentang digeser ke batasnya.
+  Penyedia denganTarif(DaftarTarif tarif) => Penyedia(
+    id: id,
+    nama: nama,
+    kampus: kampus,
+    bio: bio,
+    kos: kos,
+    harga: {
+      for (final e in harga.entries)
+        if (tarif[e.key]!.buka) e.key: tarif[e.key]!.sesuaikan(e.value),
+    },
+    siap: siap,
+    jumlahBintang: jumlahBintang,
+    jumlahUlasan: jumlahUlasan,
+    fotoId: fotoId,
+  );
 
   double? get rating => jumlahUlasan == 0 ? null : jumlahBintang / jumlahUlasan;
 

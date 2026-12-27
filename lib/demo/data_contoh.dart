@@ -140,6 +140,12 @@ const List<({int bintang, String komentar, String nama})> _komentar = [
   ),
 ];
 
+const List<(String, String)> _pelangganLampau = [
+  ('contoh-fajar', 'Fajar Nugroho'),
+  ('contoh-1', 'Intan Lestari'),
+  ('contoh-2', 'Yoga Saputra'),
+];
+
 /// Isi awal mode demo, relatif terhadap waktu [kini].
 Map<String, Data> isiContoh(DateTime kini) {
   final isi = <String, Data>{};
@@ -164,7 +170,26 @@ Map<String, Data> isiContoh(DateTime kini) {
   pengguna(AkunContoh.admin, pusatContoh, '6281200001111');
   isi['admin/${AkunContoh.admin.id}'] = {'sejak': kini};
 
+  // Pemilik akun lain, supaya daftar pengguna di layar Admin ada isinya.
+  void lain(String id, String nama, TitikLokasi kos, {bool lengkap = true}) {
+    isi['pengguna/$id'] = Pengguna(
+      id: id,
+      nama: nama,
+      email: '${nama.split(' ').first.toLowerCase()}@contoh.doit',
+      wa: lengkap ? '6281200${(nama.hashCode % 900000) + 100000}' : '',
+      kos: kos,
+    ).keMap();
+  }
+
+  lain('contoh-fajar', 'Fajar Nugroho', _titik(0.001, -0.002, 'Kos Flamboyan'));
+  lain('contoh-1', 'Intan Lestari', _titik(0.001, 0.002, 'Kos Flamboyan'));
+  lain('contoh-2', 'Yoga Saputra', _titik(-0.004, 0.003, 'Kos Bougenville'));
+  lain('contoh-gilang', 'Gilang Ramadhan', _titik(-0.002, 0.004, 'Kos Wijaya'));
+
   for (final p in _penyedia) {
+    if (p.id != AkunContoh.penyedia.id) {
+      lain(p.id, p.nama, _geser(p, pusatContoh));
+    }
     isi['penyedia/${p.id}'] = Penyedia(
       id: p.id,
       nama: p.nama,
@@ -294,7 +319,7 @@ Map<String, Data> isiContoh(DateTime kini) {
           KategoriJasa.laundry,
           jumlah: kg,
           pada: kini.subtract(Duration(days: hari, hours: 5)),
-          pelanggan: ('contoh-$i', _komentar[i % 3].nama),
+          pelanggan: _pelangganLampau[i % 3],
           lokasi: _titik(0.001, 0.002, 'Kos Flamboyan'),
         ),
         i == 2 ? null : (i.isEven ? MetodeBayar.tunai : MetodeBayar.ewallet),
@@ -359,6 +384,7 @@ Pesanan _pesanan(
     penyediaNama: p.nama,
     status: StatusPesanan.menunggu,
     jumlah: jumlah,
+    tarifDasar: kategori.tarifDasar,
     hargaSatuan: p.harga[kategori]!,
     lokasi: lokasi,
     tujuan: tujuan,

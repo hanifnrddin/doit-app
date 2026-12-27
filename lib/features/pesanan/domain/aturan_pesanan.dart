@@ -1,5 +1,6 @@
 import 'package:doit_app/core/util/galat.dart';
 import 'package:doit_app/features/pesanan/domain/pesanan.dart';
+import 'package:doit_app/features/pesanan/domain/tarif.dart';
 
 /// Batas waktu Penyedia merespons pesanan baru.
 const batasRespons = Duration(minutes: 30);
@@ -115,7 +116,11 @@ extension AturanPesanan on Pesanan {
       throw const GalatDoIt('Jumlahnya sama dengan pesanan awal.');
     }
     final naik =
-        kategori.hitungBiaya(hargaSatuan: hargaSatuan, jumlah: jumlahBaru) >
+        hitungBiaya(
+          tarifDasar: tarifDasar,
+          hargaSatuan: hargaSatuan,
+          jumlah: jumlahBaru,
+        ) >
         estimasiBiaya;
     return salin(
       koreksi: KoreksiJumlah(
@@ -218,6 +223,46 @@ extension AturanPesanan on Pesanan {
         Peristiwa.sistem,
         lewat.label,
       ),
+    );
+  }
+
+  /// Admin menghentikan pesanan bermasalah, di tahap mana pun sebelum
+  /// berakhir. Yang sudah dibayar tidak bisa, karena tidak ada pengembalian
+  /// dana di dalam app.
+  Pesanan batalkanOlehAdmin(String uid, DateTime kini, String alasan) {
+    if (status.berakhir) throw const GalatDoIt('Pesanan ini sudah berakhir.');
+    if (lunas) {
+      throw const GalatDoIt(
+        'Pesanan ini sudah lunas. Selesaikan pesanannya, lalu urus '
+        'pengembalian uangnya langsung dengan kedua pihak.',
+      );
+    }
+    if (alasan.trim().isEmpty) {
+      throw const GalatDoIt('Tulis alasan untuk kedua pihak.');
+    }
+    return _pindah(
+      StatusPesanan.dibatalkan,
+      JenisPeristiwa.dibatalkan,
+      kini,
+      uid,
+      keterangan: 'Admin: ${alasan.trim()}',
+    ).salin(alasan: alasan.trim());
+  }
+
+  /// Admin menutup pesanan yang macet setelah dikerjakan.
+  Pesanan selesaikanOlehAdmin(String uid, DateTime kini) {
+    if (status != StatusPesanan.dikerjakan &&
+        status != StatusPesanan.diserahkan) {
+      throw const GalatDoIt(
+        'Hanya pesanan yang sudah dikerjakan yang bisa diselesaikan.',
+      );
+    }
+    return _pindah(
+      StatusPesanan.selesai,
+      JenisPeristiwa.selesai,
+      kini,
+      uid,
+      keterangan: 'Diselesaikan Admin',
     );
   }
 

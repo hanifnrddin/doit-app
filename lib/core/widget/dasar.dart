@@ -537,3 +537,36 @@ class _Logo extends CustomPainter {
   @override
   bool shouldRepaint(_Logo lama) => lama.warna != warna;
 }
+
+/// Baris yang membuka halaman lain, untuk di dalam [KartuDoIt] tanpa padding.
+class BarisMenu extends StatelessWidget {
+  const new({
+    required this.ikon,
+    required this.judul,
+    required this.saatDitekan,
+    this.keterangan,
+    super.key,
+  });
+
+  final IconData ikon;
+  final String judul;
+  final String? keterangan;
+  final VoidCallback saatDitekan;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    minTileHeight: 58,
+    leading: Icon(ikon, color: context.warna.tinta),
+    title: Text(judul, style: context.teks.titleSmall),
+    subtitle: keterangan == null
+        ? null
+        : Text(
+            keterangan!,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: context.teks.bodySmall,
+          ),
+    trailing: Icon(Icons.chevron_right_rounded, color: context.warna.redup),
+    onTap: saatDitekan,
+  );
+}

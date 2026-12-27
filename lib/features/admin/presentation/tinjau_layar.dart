@@ -37,7 +37,8 @@ class TinjauLayar extends ConsumerWidget {
                       child: KartuDoIt(
                         key: Key('daftar-${p.id}'),
                         padding: const EdgeInsets.all(14),
-                        saatDitekan: () => context.push('/admin/${p.id}'),
+                        saatDitekan: () =>
+                            context.push('/admin/tinjau/${p.id}'),
                         child: Row(
                           children: [
                             AvatarDoIt(nama: p.nama),

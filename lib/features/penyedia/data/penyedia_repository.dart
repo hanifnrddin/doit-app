@@ -2,8 +2,10 @@ import 'package:doit_app/core/data/gudang_data.dart';
 import 'package:doit_app/core/util/galat.dart';
 import 'package:doit_app/features/akun/data/akun_repository.dart';
 import 'package:doit_app/features/foto/data/penyimpanan_foto.dart';
+import 'package:doit_app/features/pengaturan/data/pengaturan_repository.dart';
 import 'package:doit_app/features/penyedia/domain/penyedia.dart';
 import 'package:doit_app/features/pesanan/domain/kategori_jasa.dart';
+import 'package:doit_app/features/pesanan/domain/tarif.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 
@@ -43,21 +45,23 @@ class PenyediaRepository {
     String uid, {
     required Map<KategoriJasa, int> harga,
     required String bio,
-  }) {
-    _periksaHarga(harga);
-    return _gudang.perbarui('penyedia/$uid', {
+  }) async {
+    await _periksaHarga(harga);
+    await _gudang.perbarui('penyedia/$uid', {
       'harga': hargaKeMap(harga),
       'bio': bio.trim(),
     });
   }
 
   Future<void> daftar(PendaftaranPenyedia p) async {
-    _periksaHarga(p.harga);
+    await _periksaHarga(p.harga);
     if (p.fotoKtmId == null) throw const GalatDoIt('Foto KTM belum ada.');
     await _gudang.tulis('pendaftaran/${p.id}', p.keMap());
   }
 
   Future<void> setujui(PendaftaranPenyedia p) async {
+    // Rentang harga bisa berubah selama pendaftaran menunggu.
+    final tarif = tarifDariMap(await _gudang.baca(jalurTarif));
     await _gudang.transaksi((t) async {
       await _harusMenunggu(t, p.id);
       t
@@ -69,7 +73,10 @@ class PenyediaRepository {
             kampus: p.kampus,
             bio: p.bio,
             kos: p.kos.disamarkan,
-            harga: p.harga,
+            harga: {
+              for (final e in p.harga.entries)
+                e.key: tarif[e.key]!.sesuaikan(e.value),
+            },
             fotoId: p.fotoId,
           ).keMap(),
         )
@@ -109,12 +116,13 @@ class PenyediaRepository {
     if (id != null) await _foto.hapus(id);
   }
 
-  void _periksaHarga(Map<KategoriJasa, int> harga) {
+  Future<void> _periksaHarga(Map<KategoriJasa, int> harga) async {
     if (harga.isEmpty) {
       throw const GalatDoIt('Pilih minimal satu jasa yang kamu tawarkan.');
     }
+    final tarif = tarifDariMap(await _gudang.baca(jalurTarif));
     for (final e in harga.entries) {
-      if (!e.key.hargaDalamRentang(e.value)) {
+      if (!tarif[e.key]!.dalamRentang(e.value)) {
         throw GalatDoIt('Harga ${e.key.nama} di luar rentang DoIt.');
       }
     }
@@ -128,16 +136,39 @@ final penyediaRepositoryProvider = Provider<PenyediaRepository>(
   ),
 );
 
-final semuaPenyediaProvider = StreamProvider<List<Penyedia>>((ref) {
+final _penyediaTersimpanProvider = StreamProvider<List<Penyedia>>((ref) {
   final uid = ref.watch(uidProvider).value;
   if (uid == null) return Stream.value(const []);
   return ref.watch(penyediaRepositoryProvider).pantauSemua();
 });
 
-final StreamProviderFamily<Penyedia?, String> penyediaProvider =
-    StreamProvider.family<Penyedia?, String>(
-      (ref, id) => ref.watch(penyediaRepositoryProvider).pantau(id),
+/// Semua Penyedia apa adanya, untuk Admin.
+final penyediaMentahProvider = Provider<AsyncValue<List<Penyedia>>>(
+  (ref) => ref.watch(_penyediaTersimpanProvider),
+);
+
+/// Penyedia yang punya minimal satu jasa terbuka, dengan harga yang berlaku.
+final semuaPenyediaProvider = Provider<AsyncValue<List<Penyedia>>>((ref) {
+  final tarif = ref.watch(tarifProvider);
+  return ref
+      .watch(_penyediaTersimpanProvider)
+      .whenData(
+        (semua) => [
+          for (final p in semua.map((p) => p.denganTarif(tarif)))
+            if (p.harga.isNotEmpty) p,
+        ],
+      );
+});
+
+final ProviderFamily<AsyncValue<Penyedia?>, String> penyediaProvider =
+    Provider.family<AsyncValue<Penyedia?>, String>(
+      (ref, id) => ref
+          .watch(semuaPenyediaProvider)
+          .whenData((semua) => semua.where((p) => p.id == id).firstOrNull),
     );
+
+void muatUlangPenyedia(WidgetRef ref) =>
+    ref.invalidate(_penyediaTersimpanProvider);
 
 /// Profil Penyedia milik pengguna yang sedang masuk.
 final penyediaSayaProvider = StreamProvider<Penyedia?>((ref) {

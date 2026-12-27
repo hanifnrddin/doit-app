@@ -59,6 +59,7 @@ enum KategoriJasa {
   final String ringkas;
   final String satuan;
   final String labelJumlah;
+  // Empat nilai ini hanya bawaan. Yang berlaku ada di `tarifProvider`.
   final int tarifDasar;
   final int hargaMin;
   final int hargaMaks;
@@ -71,10 +72,4 @@ enum KategoriJasa {
   /// Jumlah porsi sudah pasti sejak awal, jadi Jasa Masak tidak dikoreksi.
   final bool bisaDikoreksi;
   final bool butuhTujuan;
-
-  /// Tarif Dasar + Harga Satuan × jumlah, dibulatkan ke ratusan terdekat.
-  int hitungBiaya({required int hargaSatuan, required double jumlah}) =>
-      ((tarifDasar + hargaSatuan * jumlah) / 100).round() * 100;
-
-  bool hargaDalamRentang(int harga) => harga >= hargaMin && harga <= hargaMaks;
 }

@@ -82,6 +82,14 @@ describe("pembayaran", () => {
     });
   });
 
+  it("memakai tarif dasar yang terkunci di pesanan", async () => {
+    dunia.taruh("pesanan/p1", { ...pesananUji({}), tarifDasar: 5000 });
+    await bayar("laras");
+    expect(dunia.snap[0]!.transaction_details).toMatchObject({
+      gross_amount: 35000,
+    });
+  });
+
   it("hanya untuk Pelanggan pesanan itu, setelah dikerjakan", async () => {
     expect((await bayar("salsa")).status).toBe(404);
     expect((await bayar("laras", "pulsa")).status).toBe(400);
@@ -182,6 +190,37 @@ describe("notifikasi", () => {
     await kabar("laras");
     await kabar("laras", true);
     expect(dunia.notifikasi).toHaveLength(0);
+  });
+
+  it("Admin mengabari kedua pihak dan menutup tagihan", async () => {
+    await minta("POST", "/bayar", {
+      uid: "laras",
+      isi: json({ pesananId: "p1", metode: "qris" }),
+    });
+    const tagihan = dunia.isi["transaksi/p1"]!.orderId as string;
+    dunia.taruh("pengguna/salsa/perangkat/hp", { fid: "hp-salsa" });
+    dunia.taruh("admin/bos", { sejak: new Date() });
+    dunia.taruh(
+      "pesanan/p1",
+      pesananUji({
+        status: "dibatalkan",
+        alasan: "Penipuan",
+        riwayat: [
+          { jenis: "dibatalkan", pada: new Date(), oleh: "bos", keterangan: "" },
+        ],
+      }),
+    );
+    expect((await kabar("bos")).status).toBe(200);
+    expect(dunia.notifikasi.map((n) => n.fid).sort()).toEqual([
+      "hp-laras",
+      "hp-salsa",
+    ]);
+    expect(dunia.notifikasi[0]!.notification).toEqual({
+      title: "Dibatalkan Admin DoIt",
+      body: "Laundry, 5 kg · Penipuan",
+    });
+    expect(dunia.batal).toEqual([tagihan]);
+    expect((await kabar("bos", true)).status).toBe(404);
   });
 
   it("menghapus perangkat yang sudah mencopot app", async () => {

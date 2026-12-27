@@ -29,7 +29,7 @@ Keadaan akhir **Pesanan** yang tidak direspons **Penyedia** sampai batas waktuny
 _Avoid_: Timeout, hangus, batal otomatis
 
 **Tarif Dasar**:
-Biaya tetap per **Pesanan** yang ditentukan DoIt untuk tiap **Kategori Jasa**.
+Biaya tetap per **Pesanan** yang ditentukan **Admin** untuk tiap **Kategori Jasa**.
 _Avoid_: Ongkos, biaya admin, base fee
 
 **Harga Satuan**:
@@ -37,7 +37,7 @@ Harga per km, kg, atau porsi yang dipilih **Penyedia** di dalam **Rentang Harga*
 _Avoid_: Tarif, unit price
 
 **Rentang Harga**:
-Batas bawah dan atas **Harga Satuan** yang ditentukan DoIt untuk tiap **Kategori Jasa**.
+Batas bawah dan atas **Harga Satuan** yang ditentukan **Admin** untuk tiap **Kategori Jasa**.
 _Avoid_: Limit, range
 
 **Estimasi Biaya**:
@@ -65,8 +65,16 @@ Pengajuan seorang mahasiswa untuk menjadi **Penyedia**, berisi data mahasiswa da
 _Avoid_: Registrasi, sign up, lamaran
 
 **Admin**:
-Pengelola DoIt yang menyetujui atau menolak **Pendaftaran Penyedia**.
+Pengelola DoIt yang meninjau **Pendaftaran Penyedia**, mengawasi semua **Pesanan** dan pengguna, serta menentukan **Tarif Dasar** dan **Rentang Harga**. Akun **Admin** bukan **Pelanggan** maupun **Penyedia**.
 _Avoid_: Moderator, operator
+
+**Diblokir**:
+Keadaan akun yang dihentikan **Admin**; pemiliknya hanya bisa melihat alasannya.
+_Avoid_: Banned, suspend, nonaktif
+
+**Pengumuman**:
+Satu pesan singkat dari **Admin** yang tampil di beranda semua **Pelanggan** dan **Penyedia**.
+_Avoid_: Broadcast, banner
 
 **Mahasiswa Terverifikasi**:
 Tanda bahwa **Pendaftaran Penyedia** seseorang sudah disetujui **Admin**.
@@ -103,12 +111,17 @@ _Avoid_: DM, inbox, pesan (rancu dengan **Pesanan**)
 - Hanya **Penyedia** yang **Siap Terima Pesanan** yang bisa menerima **Pesanan** baru
 - **Pesanan** yang ditolak atau **Kedaluwarsa** bisa dikirim ulang ke **Penyedia** lain sebagai **Pesanan** baru
 - **Penyedia** punya satu **Harga Satuan** untuk tiap **Kategori Jasa** yang ditawarkannya
-- **Harga Satuan** sebuah **Pesanan** terkunci sejak **Pesanan** dibuat
+- **Tarif Dasar** dan **Harga Satuan** sebuah **Pesanan** terkunci sejak **Pesanan** dibuat
+- **Harga Satuan** yang keluar dari **Rentang Harga** baru dihitung sebagai batas terdekat sampai **Penyedia** mengubahnya
+- **Admin** bisa menutup sebuah **Kategori Jasa**; selama itu tidak bisa dipesan
 - Sebuah **Pesanan** punya paling banyak satu **Koreksi Jumlah**, dan hanya untuk Antar Jemput dan Laundry
 - **Koreksi Jumlah** yang menaikkan biaya harus disetujui **Pelanggan**; yang menurunkan biaya langsung berlaku
 - **Pesanan** berjalan Menunggu → Diterima → Dikerjakan → **Diserahkan** → **Selesai**, atau berakhir sebagai Ditolak, Dibatalkan, atau **Kedaluwarsa**
 - **Pesanan** menjadi **Kedaluwarsa** setelah 30 menit tanpa respons, atau saat jadwalnya tiba bila lebih dulu
 - **Pelanggan** dan **Penyedia** bisa membatalkan **Pesanan** hanya sebelum Dikerjakan; **Penyedia** wajib memberi alasan
+- **Admin** bisa membatalkan **Pesanan** di tahap mana pun sebelum berakhir selama belum **Lunas**, dan wajib memberi alasan
+- **Admin** bisa menyatakan **Pesanan** **Selesai** sejak Dikerjakan, tapi tidak bisa menandai **Pembayaran** **Lunas**
+- **Admin** tidak bisa membaca **Chat Pesanan**
 - Hanya **Pesanan** yang **Selesai** yang menghasilkan pendapatan dan bisa diberi ulasan
 - Seseorang menjadi **Penyedia** hanya setelah **Pendaftaran Penyedia**-nya disetujui **Admin**, dan tetap bisa menjadi **Pelanggan** kapan pun
 - Foto KTM hanya bisa dilihat pemiliknya dan **Admin**, dan dihapus setelah **Pendaftaran Penyedia** ditinjau atau paling lama 30 hari

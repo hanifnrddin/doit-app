@@ -164,7 +164,7 @@ class _CariLayarState extends ConsumerState<CariLayar> {
         Expanded(
           child: TampilkanAsync(
             nilai: ref.watch(penyediaDekatProvider),
-            cobaLagi: () => ref.invalidate(semuaPenyediaProvider),
+            cobaLagi: () => muatUlangPenyedia(ref),
             data: (semua) {
               final hasil = saringPenyedia(
                 semua,

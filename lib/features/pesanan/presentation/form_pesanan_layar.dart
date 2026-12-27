@@ -9,11 +9,13 @@ import 'package:doit_app/features/akun/data/akun_repository.dart';
 import 'package:doit_app/features/foto/presentation/avatar.dart';
 import 'package:doit_app/features/lokasi/domain/titik_lokasi.dart';
 import 'package:doit_app/features/lokasi/presentation/pilih_lokasi_layar.dart';
+import 'package:doit_app/features/pengaturan/data/pengaturan_repository.dart';
 import 'package:doit_app/features/penyedia/data/penyedia_repository.dart';
 import 'package:doit_app/features/penyedia/domain/penyedia.dart';
 import 'package:doit_app/features/pesanan/data/pesanan_repository.dart';
 import 'package:doit_app/features/pesanan/domain/kategori_jasa.dart';
 import 'package:doit_app/features/pesanan/domain/pesanan.dart';
+import 'package:doit_app/features/pesanan/domain/tarif.dart';
 import 'package:doit_app/features/pesanan/presentation/gaya_pesanan.dart';
 import 'package:doit_app/features/pesanan/presentation/pengatur_jumlah.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -91,7 +93,12 @@ class _FormState extends ConsumerState<_Form> with AksiLayar {
   }
 
   int get _harga => widget.penyedia.harga[_kategori]!;
-  int get _biaya => _kategori.hitungBiaya(hargaSatuan: _harga, jumlah: _jumlah);
+  int get _tarifDasar => ref.read(tarifProvider)[_kategori]!.tarifDasar;
+  int get _biaya => hitungBiaya(
+    tarifDasar: _tarifDasar,
+    hargaSatuan: _harga,
+    jumlah: _jumlah,
+  );
 
   void _hitungJarak() {
     final a = _lokasi;
@@ -165,6 +172,7 @@ class _FormState extends ConsumerState<_Form> with AksiLayar {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(tarifProvider);
     final w = context.warna;
     final p = widget.penyedia;
     return LayarDoIt(
@@ -311,10 +319,10 @@ class _FormState extends ConsumerState<_Form> with AksiLayar {
           KartuDoIt(
             child: Column(
               children: [
-                BarisRincian('Tarif dasar', rupiah(_kategori.tarifDasar)),
+                BarisRincian('Tarif dasar', rupiah(_tarifDasar)),
                 BarisRincian(
                   '${angka(_jumlah)} ${_kategori.satuan} × ${rupiah(_harga)}',
-                  rupiah(_biaya - _kategori.tarifDasar),
+                  rupiah(_biaya - _tarifDasar),
                 ),
                 const Divider(height: 18),
                 BarisRincian('Estimasi biaya', rupiah(_biaya), tebal: true),

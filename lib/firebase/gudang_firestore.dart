@@ -19,6 +19,7 @@ class GudangFirestore implements GudangData {
   Stream<List<Dokumen>> pantauKoleksi(
     String koleksi, {
     Saringan? saringan,
+    String? terbaru,
     int batas = 200,
   }) {
     final semua = _db.collection(koleksi);
@@ -30,7 +31,10 @@ class GudangFirestore implements GudangData {
         arrayContains: nilai,
       ),
     };
-    return kueri
+    final urut = terbaru == null
+        ? kueri
+        : kueri.orderBy(terbaru, descending: true);
+    return urut
         .limit(batas)
         .snapshots()
         .map((s) => [for (final d in s.docs) (id: d.id, data: _buka(d)!)]);

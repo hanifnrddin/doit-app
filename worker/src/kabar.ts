@@ -1,4 +1,4 @@
-import { baca, daftar, hapus, type Data } from "./firestore";
+import { baca, daftar, hapus, type Data, type Dokumen } from "./firestore";
 import { Galat } from "./galat";
 import { tokenGoogle } from "./google";
 import { pihak, rincian } from "./pesanan";
@@ -57,6 +57,28 @@ export async function kabari(env: Env, uid: string, k: Kabar): Promise<void> {
         console.error(JSON.stringify({ pesan: "FCM gagal", status: r.status }));
       }
     }),
+  );
+}
+
+/** Mengabari kedua pihak bahwa Admin baru saja mengubah pesanan mereka. */
+export async function kabariDariAdmin(
+  env: Env,
+  uid: string,
+  p: Dokumen,
+  pesananId: string,
+): Promise<void> {
+  const d = p.data;
+  const akhir = (d.riwayat as Data[]).at(-1);
+  if (akhir?.oleh !== uid) return;
+  const batal = akhir.jenis === "dibatalkan";
+  await Promise.all(
+    (d.pihak as string[]).map((tujuan) =>
+      kabari(env, tujuan, {
+        judul: batal ? "Dibatalkan Admin DoIt" : "Diselesaikan Admin DoIt",
+        isi: batal ? `${rincian(d)} · ${d.alasan as string}` : rincian(d),
+        pesananId,
+      }),
+    ),
   );
 }
 

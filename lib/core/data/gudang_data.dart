@@ -35,9 +35,12 @@ abstract interface class GudangData {
   String idBaru();
   Future<Data?> baca(String jalur);
   Stream<Data?> pantau(String jalur);
+
+  /// Dengan [terbaru], hasilnya diurutkan turun menurut kolom tanggal itu.
   Stream<List<Dokumen>> pantauKoleksi(
     String koleksi, {
     Saringan? saringan,
+    String? terbaru,
     int batas = 200,
   });
   Future<void> tulis(String jalur, Data data);

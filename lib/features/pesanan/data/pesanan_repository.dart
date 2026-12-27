@@ -8,10 +8,12 @@ import 'package:doit_app/features/akun/data/akun_repository.dart';
 import 'package:doit_app/features/akun/domain/pengguna.dart';
 import 'package:doit_app/features/lokasi/domain/titik_lokasi.dart';
 import 'package:doit_app/features/notifikasi/data/pengabar.dart';
+import 'package:doit_app/features/pengaturan/data/pengaturan_repository.dart';
 import 'package:doit_app/features/penyedia/domain/penyedia.dart';
 import 'package:doit_app/features/pesanan/domain/aturan_pesanan.dart';
 import 'package:doit_app/features/pesanan/domain/kategori_jasa.dart';
 import 'package:doit_app/features/pesanan/domain/pesanan.dart';
+import 'package:doit_app/features/pesanan/domain/tarif.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 
@@ -51,6 +53,11 @@ class PesananRepository {
               ..sort((a, b) => b.dibuatPada.compareTo(a.dibuatPada)),
       );
 
+  /// Pesanan terbaru dari semua pengguna, untuk Admin.
+  Stream<List<Pesanan>> pantauSemua() => _gudang
+      .pantauKoleksi('pesanan', terbaru: 'dibuatPada', batas: 300)
+      .map((d) => [for (final x in d) Pesanan.dariMap(x.id, x.data)]);
+
   Future<String> buat(
     Pengguna pelanggan,
     DraftPesanan d, {
@@ -82,10 +89,11 @@ class PesananRepository {
     }
 
     // Baca ulang: harga atau kesediaan bisa berubah sejak layar dibuka.
+    final tarif = tarifDariMap(await _gudang.baca(jalurTarif));
     final mentah = await _gudang.baca('penyedia/${d.penyedia.id}');
     final penyedia = mentah == null
         ? null
-        : Penyedia.dariMap(d.penyedia.id, mentah);
+        : Penyedia.dariMap(d.penyedia.id, mentah).denganTarif(tarif);
     if (penyedia == null || !penyedia.siap) {
       throw GalatDoIt('${d.penyedia.nama} sedang tidak menerima pesanan.');
     }
@@ -112,6 +120,7 @@ class PesananRepository {
       penyediaNama: penyedia.nama,
       status: StatusPesanan.menunggu,
       jumlah: d.jumlah,
+      tarifDasar: tarif[d.kategori]!.tarifDasar,
       hargaSatuan: harga,
       lokasi: d.lokasi,
       tujuan: d.kategori.butuhTujuan ? d.tujuan : null,

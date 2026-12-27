@@ -2,6 +2,7 @@ import 'package:doit_app/core/tema/warna.dart';
 import 'package:doit_app/core/util/format.dart';
 import 'package:doit_app/core/widget/dasar.dart';
 import 'package:doit_app/features/pesanan/domain/pesanan.dart';
+import 'package:doit_app/features/pesanan/domain/tarif.dart';
 import 'package:doit_app/features/pesanan/presentation/pengatur_jumlah.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -97,7 +98,8 @@ class _LembarKoreksiState extends State<_LembarKoreksi> {
   @override
   Widget build(BuildContext context) {
     final p = widget.p;
-    final biaya = p.kategori.hitungBiaya(
+    final biaya = hitungBiaya(
+      tarifDasar: p.tarifDasar,
       hargaSatuan: p.hargaSatuan,
       jumlah: _jumlah,
     );

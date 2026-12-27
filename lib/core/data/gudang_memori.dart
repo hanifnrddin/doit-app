@@ -49,16 +49,25 @@ class GudangMemori implements GudangData {
   Stream<List<Dokumen>> pantauKoleksi(
     String koleksi, {
     Saringan? saringan,
+    String? terbaru,
     int batas = 200,
   }) => _pantau(() {
     final awalan = '$koleksi/';
-    return [
+    final cocok = [
       for (final e in _isi.entries)
         if (e.key.startsWith(awalan) &&
             !e.key.substring(awalan.length).contains('/') &&
             _cocok(e.value, saringan))
           (id: e.key.substring(awalan.length), data: _salinan(e.value)!),
-    ].take(batas).toList();
+    ];
+    if (terbaru != null) {
+      cocok.sort(
+        (a, b) => (b.data[terbaru] as DateTime).compareTo(
+          a.data[terbaru] as DateTime,
+        ),
+      );
+    }
+    return cocok.take(batas).toList();
   });
 
   @override

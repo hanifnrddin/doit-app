@@ -1,5 +1,6 @@
 import 'package:doit_app/features/lokasi/domain/titik_lokasi.dart';
 import 'package:doit_app/features/pesanan/domain/kategori_jasa.dart';
+import 'package:doit_app/features/pesanan/domain/tarif.dart';
 import 'package:flutter/foundation.dart';
 
 enum StatusPesanan {
@@ -135,6 +136,7 @@ class Pesanan {
     required this.penyediaNama,
     required this.status,
     required this.jumlah,
+    required this.tarifDasar,
     required this.hargaSatuan,
     required this.lokasi,
     required this.dibuatPada,
@@ -171,6 +173,9 @@ class Pesanan {
       penyediaNama: m['penyediaNama'] as String,
       status: StatusPesanan.values.byName(m['status'] as String),
       jumlah: (m['jumlah'] as num).toDouble(),
+      tarifDasar:
+          (m['tarifDasar'] as num?)?.toInt() ??
+          KategoriJasa.values.byName(m['kategori'] as String).tarifDasar,
       hargaSatuan: (m['hargaSatuan'] as num).toInt(),
       lokasi: TitikLokasi.dariMap(peta('lokasi')!),
       tujuan: tujuan == null ? null : TitikLokasi.dariMap(tujuan),
@@ -208,7 +213,8 @@ class Pesanan {
   /// Jumlah perkiraan Pelanggan saat memesan. Tidak pernah berubah.
   final double jumlah;
 
-  /// Terkunci sejak pesanan dibuat.
+  /// Keduanya terkunci sejak pesanan dibuat.
+  final int tarifDasar;
   final int hargaSatuan;
 
   /// Tempat jemput, ambil cucian, atau antar masakan.
@@ -243,15 +249,17 @@ class Pesanan {
   double get jumlahAkhir =>
       koreksi?.status == StatusKoreksi.berlaku ? koreksi!.jumlah : jumlah;
 
-  int get estimasiBiaya =>
-      kategori.hitungBiaya(hargaSatuan: hargaSatuan, jumlah: jumlah);
+  int _biaya(double jumlah) => hitungBiaya(
+    tarifDasar: tarifDasar,
+    hargaSatuan: hargaSatuan,
+    jumlah: jumlah,
+  );
 
-  int get biayaAkhir =>
-      kategori.hitungBiaya(hargaSatuan: hargaSatuan, jumlah: jumlahAkhir);
+  int get estimasiBiaya => _biaya(jumlah);
 
-  int? get biayaKoreksi => koreksi == null
-      ? null
-      : kategori.hitungBiaya(hargaSatuan: hargaSatuan, jumlah: koreksi!.jumlah);
+  int get biayaAkhir => _biaya(jumlahAkhir);
+
+  int? get biayaKoreksi => koreksi == null ? null : _biaya(koreksi!.jumlah);
 
   /// Biaya sudah pasti begitu pekerjaan dimulai.
   bool get biayaPasti => status.langkah >= StatusPesanan.dikerjakan.langkah;
@@ -273,6 +281,7 @@ class Pesanan {
     'pihak': [pelangganId, penyediaId],
     'status': status.name,
     'jumlah': jumlah,
+    'tarifDasar': tarifDasar,
     'hargaSatuan': hargaSatuan,
     'lokasi': lokasi.keMap(),
     'tujuan': tujuan?.keMap(),
@@ -314,6 +323,7 @@ class Pesanan {
     penyediaNama: penyediaNama,
     status: status ?? this.status,
     jumlah: jumlah,
+    tarifDasar: tarifDasar,
     hargaSatuan: hargaSatuan,
     lokasi: lokasi,
     tujuan: tujuan,

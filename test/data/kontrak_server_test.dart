@@ -3,19 +3,23 @@ import 'dart:io';
 
 import 'package:doit_app/core/data/gudang_data.dart';
 import 'package:doit_app/core/data/gudang_memori.dart';
+import 'package:doit_app/features/admin/data/admin_repository.dart';
 import 'package:doit_app/features/akun/data/akun_repository.dart';
 import 'package:doit_app/features/akun/domain/pengguna.dart';
 import 'package:doit_app/features/foto/data/penyimpanan_foto.dart';
 import 'package:doit_app/features/lokasi/domain/titik_lokasi.dart';
 import 'package:doit_app/features/notifikasi/data/pengabar.dart';
 import 'package:doit_app/features/obrolan/data/obrolan_repository.dart';
+import 'package:doit_app/features/pengaturan/data/pengaturan_repository.dart';
 import 'package:doit_app/features/penyedia/data/penyedia_repository.dart';
 import 'package:doit_app/features/penyedia/domain/penyedia.dart';
 import 'package:doit_app/features/pesanan/data/pesanan_repository.dart';
 import 'package:doit_app/features/pesanan/domain/aturan_pesanan.dart';
 import 'package:doit_app/features/pesanan/domain/kategori_jasa.dart';
 import 'package:doit_app/features/pesanan/domain/pesanan.dart';
+import 'package:doit_app/features/pesanan/domain/tarif.dart';
 import 'package:doit_app/features/ulasan/data/ulasan_repository.dart';
+import 'package:doit_app/features/ulasan/domain/ulasan.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Menjaga kode Dart, Security Rules, dan Worker tetap sepakat.
@@ -30,6 +34,20 @@ void main() {
         'satuan': k.satuan,
         'tarifDasar': k.tarifDasar,
       });
+    }
+  });
+
+  test('tarif bawaan di Security Rules sama dengan di app', () {
+    final rules = File('firebase/firestore.rules').readAsStringSync();
+    for (final k in KategoriJasa.values) {
+      expect(
+        rules,
+        contains(
+          "'${k.name}': {'tarifDasar': ${k.tarifDasar}, "
+          "'hargaMin': ${k.hargaMin}, 'hargaMaks': ${k.hargaMaks}, "
+          "'buka': true}",
+        ),
+      );
     }
   });
 
@@ -113,7 +131,10 @@ Future<List<Object?>> _rekam() async {
     return await pesanan.buat(
       laras,
       DraftPesanan(
-        penyedia: Penyedia.dariMap('salsa', (await g.baca('penyedia/salsa'))!),
+        penyedia: Penyedia.dariMap(
+          'salsa',
+          (await g.baca('penyedia/salsa'))!,
+        ).denganTarif(tarifDariMap(await g.baca(jalurTarif))),
         kategori: KategoriJasa.laundry,
         jumlah: 3,
         lokasi: kos,
@@ -159,6 +180,34 @@ Future<List<Object?>> _rekam() async {
   // Ditolak, dan dibatalkan Pelanggan.
   await ubah('salsa', await pesan(), (p, t) => p.tolak('salsa', t, 'Penuh'));
   await ubah('laras', await pesan(), (p, t) => p.batalkan('laras', t, ''));
+
+  // Admin mengubah tarif sampai harga Salsa keluar dari rentang.
+  final admin = AdminRepository(g, jam);
+  g.sebagai = 'admin';
+  await admin.simpanTarif({
+    ...tarifDariMap(null),
+    KategoriJasa.laundry: const Tarif(
+      tarifDasar: 3500,
+      hargaMin: 7000,
+      hargaMaks: 9000,
+    ),
+  });
+  await admin.simpanPengumuman('Libur 1 Januari');
+  final c = await pesan();
+  await ubah('salsa', c, (p, t) => p.terima('salsa', t));
+  await ubah('salsa', c, (p, t) => p.mulaiKerjakan('salsa', t));
+  await ubah('admin', c, (p, t) => p.selesaikanOlehAdmin('admin', t));
+  await ubah('salsa', c, (p, t) => p.tandaiLunasTunai('salsa', t));
+  await ubah(
+    'admin',
+    await pesan(),
+    (p, t) => p.batalkanOlehAdmin('admin', t, 'Penipuan'),
+  );
+  g.sebagai = 'admin';
+  await admin.hapusUlasan(Ulasan.dariMap(a, (await g.baca('ulasan/$a'))!));
+  await admin.blokir('salsa', 'Penipuan');
+  await admin.bukaBlokir('salsa');
+  await admin.cabutPenyedia('salsa', 'Bukan mahasiswa lagi');
   return g.catatan;
 }
 
@@ -211,6 +260,12 @@ class _Perekam extends GudangMemori {
   Future<void> perbarui(String jalur, Data data) {
     _catat([_tulisan('perbarui', jalur, data)]);
     return super.perbarui(jalur, data);
+  }
+
+  @override
+  Future<void> hapus(String jalur) {
+    _catat([_tulisan('hapus', jalur)]);
+    return super.hapus(jalur);
   }
 
   @override

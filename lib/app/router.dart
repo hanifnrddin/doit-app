@@ -1,9 +1,16 @@
 import 'package:doit_app/app/kerangka.dart';
+import 'package:doit_app/app/kerangka_admin.dart';
 import 'package:doit_app/core/widget/dasar.dart';
 import 'package:doit_app/core/widget/kaca.dart';
+import 'package:doit_app/features/admin/data/admin_repository.dart';
+import 'package:doit_app/features/admin/presentation/kendali_layar.dart';
+import 'package:doit_app/features/admin/presentation/pengguna_layar.dart';
+import 'package:doit_app/features/admin/presentation/pesanan_admin_layar.dart';
+import 'package:doit_app/features/admin/presentation/ringkasan_layar.dart';
 import 'package:doit_app/features/admin/presentation/tinjau_layar.dart';
 import 'package:doit_app/features/akun/data/akun_repository.dart';
 import 'package:doit_app/features/akun/domain/pengguna.dart';
+import 'package:doit_app/features/akun/presentation/diblokir_layar.dart';
 import 'package:doit_app/features/akun/presentation/masuk_layar.dart';
 import 'package:doit_app/features/akun/presentation/profil_layar.dart';
 import 'package:doit_app/features/akun/presentation/ubah_profil_layar.dart';
@@ -30,9 +37,14 @@ const _tanpaMasuk = {'/pembuka', '/masuk', '/daftar'};
 /// Menentukan halaman yang boleh dibuka dari keadaan akun. `null` berarti
 /// tetap di halaman yang diminta. Tujuan awal dititipkan di `ke` selama akun
 /// masih dimuat, supaya tautan dari notifikasi tidak hilang.
+///
+/// Admin hanya bisa membuka halaman di bawah `/admin`, dan selain Admin tidak
+/// bisa membukanya.
 String? arahkan({
   required AsyncValue<String?> uid,
   required AsyncValue<Pengguna?> pengguna,
+  required AsyncValue<bool> admin,
+  required bool diblokir,
   required Uri tujuan,
 }) {
   final jalur = tujuan.path;
@@ -47,20 +59,38 @@ String? arahkan({
     return _tanpaMasuk.contains(titipan) ? titipan : '/pembuka';
   }
   final p = pengguna.value;
-  if (p == null) return _tanpaMasuk.contains(jalur) ? null : tunggu();
+  if (p == null || !(admin.hasValue || admin.hasError)) {
+    return _tanpaMasuk.contains(jalur) ? null : tunggu();
+  }
   // Baru berganti akun. Tetap di sini sampai datanya siap: mampir ke layar
   // muat akan memasang kerangka utama dua kali selama animasi.
-  if (p.id != uid.value) return null;
+  if (p.id != uid.value || admin.isLoading) return null;
+
+  final umum =
+      jalur == '/' ||
+      jalur == '/lengkapi' ||
+      jalur == '/diblokir' ||
+      _tanpaMasuk.contains(jalur);
+  bool milikAdmin(String? x) =>
+      x != null && (x == '/admin' || x.startsWith('/admin/'));
+
+  if (admin.value ?? false) {
+    if (milikAdmin(jalur) || jalur == '/ubah-profil' || jalur == '/lokasi') {
+      return null;
+    }
+    return milikAdmin(titipan) ? titipan : '/admin';
+  }
+  if (diblokir) return jalur == '/diblokir' ? null : '/diblokir';
   if (!p.lengkap) {
     return jalur == '/lengkapi' || jalur == '/lokasi' ? null : '/lengkapi';
   }
-  if (jalur == '/' && titipan != null && !_tanpaMasuk.contains(titipan)) {
+  if (jalur == '/' &&
+      titipan != null &&
+      !_tanpaMasuk.contains(titipan) &&
+      !milikAdmin(titipan)) {
     return titipan;
   }
-  if (jalur == '/' || jalur == '/lengkapi' || _tanpaMasuk.contains(jalur)) {
-    return '/beranda';
-  }
-  return null;
+  return umum || milikAdmin(jalur) ? '/beranda' : null;
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -68,6 +98,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref
     ..listen(uidProvider, (_, _) => segar.value++)
     ..listen(penggunaProvider, (_, _) => segar.value++)
+    ..listen(adminProvider, (_, _) => segar.value++)
+    ..listen(blokirSayaProvider, (_, _) => segar.value++)
     ..onDispose(segar.dispose);
   KategoriJasa? jasa(GoRouterState s) =>
       KategoriJasa.values.asNameMap()[s.uri.queryParameters['jasa']];
@@ -79,6 +111,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (_, s) => arahkan(
       uid: ref.read(uidProvider),
       pengguna: ref.read(penggunaProvider),
+      admin: ref.read(adminProvider),
+      diblokir: ref.read(blokirSayaProvider).value != null,
       tujuan: s.uri,
     ),
     routes: [
@@ -152,9 +186,70 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/kelola-jasa', builder: (_, _) => const KelolaJasaLayar()),
       GoRoute(path: '/pendapatan', builder: (_, _) => const PendapatanLayar()),
-      GoRoute(path: '/admin', builder: (_, _) => const TinjauLayar()),
+      GoRoute(path: '/diblokir', builder: (_, _) => const DiblokirLayar()),
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, isi) => KerangkaAdmin(isi: isi),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/admin',
+                builder: (_, _) => const RingkasanLayar(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/admin/pesanan',
+                builder: (_, s) => PesananAdminLayar(
+                  awal:
+                      SaringPesanan.values
+                          .asNameMap()[s.uri.queryParameters['saring']] ??
+                      SaringPesanan.semua,
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/admin/pengguna',
+                builder: (_, s) => PenggunaLayar(
+                  awal:
+                      SaringPengguna.values
+                          .asNameMap()[s.uri.queryParameters['saring']] ??
+                      SaringPengguna.semua,
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/admin/profil',
+                builder: (_, _) => const ProfilLayar(),
+              ),
+            ],
+          ),
+        ],
+      ),
       GoRoute(
-        path: '/admin/:id',
+        path: '/admin/pesanan/:id',
+        builder: (_, s) => DetailPesananAdminLayar(id: id(s)),
+      ),
+      GoRoute(
+        path: '/admin/pengguna/:id',
+        builder: (_, s) => DetailPenggunaLayar(id: id(s)),
+      ),
+      GoRoute(path: '/admin/tarif', builder: (_, _) => const TarifLayar()),
+      GoRoute(
+        path: '/admin/pengumuman',
+        builder: (_, _) => const PengumumanLayar(),
+      ),
+      GoRoute(path: '/admin/tinjau', builder: (_, _) => const TinjauLayar()),
+      GoRoute(
+        path: '/admin/tinjau/:id',
         builder: (_, s) => TinjauDetailLayar(id: id(s)),
       ),
       GoRoute(

@@ -43,7 +43,11 @@ class NavbarDoIt extends ConsumerWidget {
     );
     final aman = MediaQuery.viewPaddingOf(context).bottom;
     final tinggiBar = tinggi + aman;
-    Widget dasar = ColoredBox(color: w.navbar, child: const SizedBox.expand());
+    Widget dasar = ColoredBox(
+      // Tanpa blur, isi di belakangnya harus nyaris tidak tembus.
+      color: blur ? w.navbar : w.navbar.withValues(alpha: 0.97),
+      child: const SizedBox.expand(),
+    );
     if (blur) {
       dasar = BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),

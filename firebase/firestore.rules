@@ -11,6 +11,11 @@ service cloud.firestore {
       return masuk()
         && exists(/databases/$(database)/documents/admin/$(request.auth.uid));
     }
+    // Akun yang diblokir Admin tidak bisa berbuat apa-apa selain membaca.
+    function aktif() {
+      return masuk()
+        && !exists(/databases/$(database)/documents/blokir/$(request.auth.uid));
+    }
     function baru() { return request.resource.data; }
     function lama() { return resource.data; }
     function berubah() { return baru().diff(lama()).affectedKeys(); }
@@ -30,7 +35,8 @@ service cloud.firestore {
     // --- Akun ---------------------------------------------------------------
 
     match /pengguna/{uid} {
-      allow get: if saya(uid);
+      allow get: if saya(uid) || admin();
+      allow list: if admin();
       allow create, update: if saya(uid)
         && baru().keys().hasOnly(
           ['nama', 'email', 'wa', 'izinkanWa', 'kos', 'fotoId'])
@@ -46,19 +52,75 @@ service cloud.firestore {
     // Admin ditambahkan dari Firebase Console.
     match /admin/{uid} {
       allow get: if saya(uid);
+      allow list: if admin();
+    }
+
+    match /blokir/{uid} {
+      allow get: if saya(uid) || admin();
+      allow list, delete: if admin();
+      allow create, update: if admin()
+        && !exists(/databases/$(database)/documents/admin/$(uid))
+        && baru().keys().hasOnly(['alasan', 'pada'])
+        && teks(baru().alasan, 160) && baru().alasan.size() > 0
+        && kiraKiraSekarang(baru().pada);
+    }
+
+    // --- Pengaturan DoIt ----------------------------------------------------
+
+    match /pengaturan/tarif {
+      allow read: if masuk();
+      allow create, update: if admin()
+        && baru().keys().hasOnly(['antarJemput', 'laundry', 'masak'])
+        && tarifSah(baru().antarJemput) && tarifSah(baru().laundry)
+        && tarifSah(baru().masak);
+
+      function tarifSah(t) {
+        return t.keys().hasOnly(['tarifDasar', 'hargaMin', 'hargaMaks', 'buka'])
+          && t.tarifDasar is int && t.tarifDasar >= 0
+          && t.hargaMin is int && t.hargaMin > 0
+          && t.hargaMaks is int && t.hargaMaks >= t.hargaMin
+          && t.buka is bool;
+      }
+    }
+
+    match /pengaturan/pengumuman {
+      allow read: if masuk();
+      allow create, update: if admin()
+        && baru().keys().hasOnly(['teks', 'pada'])
+        && teks(baru().teks, 160)
+        && kiraKiraSekarang(baru().pada);
     }
 
     // --- Penyedia -----------------------------------------------------------
 
+    // Berlaku selama Admin belum mengubahnya. Sama dengan `KategoriJasa` di app.
+    function tarifBawaan() {
+      return {
+        'antarJemput': {'tarifDasar': 5000, 'hargaMin': 2000, 'hargaMaks': 4000, 'buka': true},
+        'laundry': {'tarifDasar': 3000, 'hargaMin': 4000, 'hargaMaks': 8000, 'buka': true},
+        'masak': {'tarifDasar': 4000, 'hargaMin': 8000, 'hargaMaks': 20000, 'buka': true}
+      };
+    }
+    function tarif() {
+      let jalur = /databases/$(database)/documents/pengaturan/tarif;
+      return exists(jalur) ? get(jalur).data : tarifBawaan();
+    }
+    function hargaCocok(h, t, k) {
+      return !(k in h)
+        || (h[k] is int && h[k] >= t[k].hargaMin && h[k] <= t[k].hargaMaks);
+    }
     function hargaSah(h) {
+      let t = tarif();
       return h is map && h.size() > 0
         && h.keys().hasOnly(['antarJemput', 'laundry', 'masak'])
-        && (!('antarJemput' in h)
-          || (h.antarJemput is int && h.antarJemput >= 2000 && h.antarJemput <= 4000))
-        && (!('laundry' in h)
-          || (h.laundry is int && h.laundry >= 4000 && h.laundry <= 8000))
-        && (!('masak' in h)
-          || (h.masak is int && h.masak >= 8000 && h.masak <= 20000));
+        && hargaCocok(h, t, 'antarJemput')
+        && hargaCocok(h, t, 'laundry')
+        && hargaCocok(h, t, 'masak');
+    }
+    // Harga lama yang keluar dari rentang baru dihitung sebagai batas terdekat.
+    function sesuaikan(harga, t) {
+      return harga < t.hargaMin ? t.hargaMin
+        : (harga > t.hargaMaks ? t.hargaMaks : harga);
     }
 
     match /penyedia/{uid} {
@@ -70,15 +132,23 @@ service cloud.firestore {
         && hargaSah(baru().harga)
         && baru().jumlahBintang == 0 && baru().jumlahUlasan == 0
         && baru().kos.detail == '';
-      allow update: if ubahSendiri(uid) || tambahRating(uid);
+      allow update: if ubahSendiri(uid) || tambahRating(uid)
+        // Menutup jasa akun yang diblokir, atau mengeluarkan ulasan dari rating.
+        || (admin()
+          && berubah().hasOnly(['siap', 'jumlahBintang', 'jumlahUlasan'])
+          && (baru().siap == lama().siap || baru().siap == false)
+          && baru().jumlahUlasan >= 0 && baru().jumlahUlasan <= lama().jumlahUlasan
+          && baru().jumlahBintang >= 0
+          && baru().jumlahBintang <= lama().jumlahBintang);
+      allow delete: if admin();
 
       function ubahSendiri(uid) {
-        return saya(uid)
+        return saya(uid) && aktif()
           && berubah().hasOnly(['nama', 'fotoId', 'kos', 'harga', 'bio', 'siap'])
           && teks(baru().nama, 80) && teks(baru().bio, 300)
           && baru().siap is bool
           && titik(baru().kos) && baru().kos.detail == ''
-          && hargaSah(baru().harga);
+          && (baru().harga == lama().harga || hargaSah(baru().harga));
       }
       // Rating hanya naik bersama ulasan yang baru dibuat.
       function tambahRating(uid) {
@@ -98,11 +168,13 @@ service cloud.firestore {
     match /pendaftaran/{uid} {
       allow get: if saya(uid) || admin();
       allow list: if admin();
-      allow create: if saya(uid) && isianSah();
-      allow update: if (saya(uid) && lama().status == 'ditolak' && isianSah())
+      allow create: if saya(uid) && aktif() && isianSah();
+      allow update: if (saya(uid) && aktif() && lama().status == 'ditolak' && isianSah())
         || (admin()
-          && lama().status == 'menunggu'
-          && baru().status in ['disetujui', 'ditolak']
+          && ((lama().status == 'menunggu'
+              && baru().status in ['disetujui', 'ditolak'])
+            // Status Penyedia dicabut.
+            || (lama().status == 'disetujui' && baru().status == 'ditolak'))
           && berubah().hasOnly(['status', 'alasan', 'fotoKtmId'])
           && baru().fotoKtmId == null);
 
@@ -124,9 +196,10 @@ service cloud.firestore {
     }
 
     match /pesanan/{id} {
-      allow read: if masuk() && request.auth.uid in lama().pihak;
-      allow create: if pesananBaru();
-      allow update: if masuk() && request.auth.uid in lama().pihak && (
+      allow read: if masuk() && (request.auth.uid in lama().pihak || admin());
+      allow create: if aktif() && pesananBaru();
+      allow update: if (admin() && (batalAdmin() || selesaiAdmin()))
+        || aktif() && request.auth.uid in lama().pihak && (
         karenaWaktu() || terima() || tolak() || koreksi() || setujui()
         || mulai() || serahkan() || konfirmasi() || batal()
         || pilihMetode() || lunasTunai() || chat() || diulas()
@@ -134,13 +207,16 @@ service cloud.firestore {
 
       function pesananBaru() {
         let p = get(/databases/$(database)/documents/penyedia/$(baru().penyediaId)).data;
+        let t = tarif()[baru().kategori];
         return saya(baru().pelangganId)
           && baru().penyediaId != baru().pelangganId
           && baru().pihak == [baru().pelangganId, baru().penyediaId]
           && baru().status == 'menunggu'
           && p.siap == true
           && p.nama == baru().penyediaNama
-          && p.harga[baru().kategori] == baru().hargaSatuan
+          && t.buka == true
+          && baru().tarifDasar == t.tarifDasar
+          && baru().hargaSatuan == sesuaikan(p.harga[baru().kategori], t)
           && baru().jumlah > 0
           && baru().jumlah <= maksJumlah(baru().kategori)
           && titik(baru().lokasi)
@@ -253,6 +329,23 @@ service cloud.firestore {
           && kiraKiraSekarang(baru().berakhirPada)
           && dicatatSaya('dibatalkan');
       }
+      // Admin menghentikan atau menutup pesanan yang bermasalah. Yang sudah
+      // lunas tidak bisa dibatalkan karena tidak ada pengembalian dana.
+      function batalAdmin() {
+        return lama().status in ['menunggu', 'diterima', 'dikerjakan', 'diserahkan']
+          && lama().lunasPada == null
+          && ke('dibatalkan')
+          && berubah().hasOnly(['status', 'riwayat', 'alasan', 'berakhirPada'])
+          && teks(baru().alasan, 160) && baru().alasan.size() > 0
+          && kiraKiraSekarang(baru().berakhirPada)
+          && dicatatSaya('dibatalkan');
+      }
+      function selesaiAdmin() {
+        return lama().status in ['dikerjakan', 'diserahkan'] && ke('selesai')
+          && berubah().hasOnly(['status', 'riwayat', 'berakhirPada'])
+          && kiraKiraSekarang(baru().berakhirPada)
+          && dicatatSaya('selesai');
+      }
       function bisaDibayar() {
         return lama().status in ['dikerjakan', 'diserahkan', 'selesai']
           && lama().lunasPada == null;
@@ -290,7 +383,7 @@ service cloud.firestore {
           return get(/databases/$(database)/documents/pesanan/$(id)).data;
         }
         allow read: if masuk() && request.auth.uid in pesanan().pihak;
-        allow create: if masuk() && request.auth.uid in pesanan().pihak
+        allow create: if aktif() && request.auth.uid in pesanan().pihak
           && chatTerbuka(pesanan())
           && baru().keys().hasOnly(['oleh', 'teks', 'pada'])
           && baru().oleh == request.auth.uid
@@ -307,7 +400,8 @@ service cloud.firestore {
 
     match /ulasan/{id} {
       allow read: if masuk();
-      allow create: if saya(baru().pelangganId) && ulasanSah();
+      allow create: if saya(baru().pelangganId) && aktif() && ulasanSah();
+      allow delete: if admin();
 
       function ulasanSah() {
         let p = get(/databases/$(database)/documents/pesanan/$(id)).data;

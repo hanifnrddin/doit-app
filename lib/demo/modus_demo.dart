@@ -38,7 +38,7 @@ class ModusDemo {
     return ModusDemo._(gudang, MasukDemo(gudang, prefs));
   }
 
-  static const _kunci = 'doit.demo.v1';
+  static const _kunci = 'doit.demo.v2';
 
   final GudangMemori gudang;
   final MasukDemo masuk;

@@ -5,6 +5,7 @@ import 'package:doit_app/core/widget/dasar.dart';
 import 'package:doit_app/core/widget/gerak.dart';
 import 'package:doit_app/core/widget/kaca.dart';
 import 'package:doit_app/core/widget/navbar.dart';
+import 'package:doit_app/features/admin/presentation/kendali_layar.dart';
 import 'package:doit_app/features/akun/data/akun_repository.dart';
 import 'package:doit_app/features/akun/domain/pengguna.dart';
 import 'package:doit_app/features/foto/presentation/avatar.dart';
@@ -120,6 +121,7 @@ class _BerandaPelanggan extends ConsumerWidget {
             judul: pengguna?.kos?.teks ?? 'Belum diatur',
             saatDitekan: () => context.push('/ubah-profil'),
           ),
+          const KartuPengumuman(),
           const SizedBox(height: 16),
           Masuk(
             child: Kaca(
@@ -189,7 +191,7 @@ class _BerandaPelanggan extends ConsumerWidget {
           ),
           TampilkanAsync(
             nilai: ref.watch(penyediaDekatProvider),
-            cobaLagi: () => ref.invalidate(semuaPenyediaProvider),
+            cobaLagi: () => muatUlangPenyedia(ref),
             data: (semua) => semua.isEmpty
                 ? const KeadaanKosong(
                     ikon: Icons.groups_outlined,
@@ -286,6 +288,7 @@ class _BerandaPenyedia extends ConsumerWidget {
             atas: 'Mode Penyedia',
             judul: siap ? 'Siap terima pesanan' : 'Sedang tutup',
           ),
+          const KartuPengumuman(),
           const SizedBox(height: 16),
           Masuk(
             child: Sentuh(

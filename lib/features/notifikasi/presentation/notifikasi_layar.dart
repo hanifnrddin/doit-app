@@ -7,6 +7,7 @@ import 'package:doit_app/core/util/waktu.dart';
 import 'package:doit_app/core/widget/dasar.dart';
 import 'package:doit_app/features/akun/data/akun_repository.dart';
 import 'package:doit_app/features/notifikasi/data/bacaan.dart';
+import 'package:doit_app/features/pesanan/domain/pesanan.dart';
 import 'package:doit_app/features/pesanan/presentation/gaya_pesanan.dart';
 import 'package:doit_app/features/pesanan/presentation/kartu_pesanan.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,6 +32,12 @@ class _NotifikasiLayarState extends ConsumerState<NotifikasiLayar> {
       }
     });
   }
+
+  /// Yang bukan salah satu pihak dan bukan sistem pasti Admin.
+  String _pelaku(Pesanan p, Peristiwa e, String uid) =>
+      e.oleh == 'sistem' || e.oleh == p.pelangganId || e.oleh == p.penyediaId
+      ? p.namaLawan(uid)
+      : 'Admin DoIt';
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +75,7 @@ class _NotifikasiLayarState extends ConsumerState<NotifikasiLayar> {
                                 style: context.teks.titleSmall,
                               ),
                               Text(
-                                '${pesanan.namaLawan(uid)} · '
+                                '${_pelaku(pesanan, peristiwa, uid)} · '
                                 '${rincianSingkat(pesanan)}',
                                 style: context.teks.bodySmall,
                               ),

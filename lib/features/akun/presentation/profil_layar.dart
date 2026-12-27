@@ -25,7 +25,6 @@ class ProfilLayar extends ConsumerWidget {
     final w = context.warna;
     final penyedia = ref.watch(penyediaSayaProvider).value;
     final admin = ref.watch(adminProvider).value ?? false;
-    final menunggu = ref.watch(pendaftaranMenungguProvider).value?.length ?? 0;
     final demo = ref.watch(modusDemoProvider);
     final tampilan = ref.watch(tampilanProvider);
 
@@ -44,7 +43,15 @@ class ProfilLayar extends ConsumerWidget {
                   children: [
                     Text(p.nama, style: context.teks.headlineSmall),
                     Text(p.email, style: context.teks.bodySmall),
-                    if (penyedia != null) ...[
+                    if (admin) ...[
+                      const SizedBox(height: 6),
+                      LencanaDoIt(
+                        'Admin DoIt',
+                        ikon: Icons.verified_user_rounded,
+                        latar: w.aksenLembut,
+                        warna: w.aksen,
+                      ),
+                    ] else if (penyedia != null) ...[
                       const SizedBox(height: 6),
                       LencanaDoIt(
                         'Mahasiswa Terverifikasi',
@@ -59,29 +66,21 @@ class ProfilLayar extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 22),
-          _KartuPeran(penyedia: penyedia),
-          const SizedBox(height: 14),
+          if (!admin) ...[
+            _KartuPeran(penyedia: penyedia),
+            const SizedBox(height: 14),
+          ],
           _Kelompok([
-            _Baris(
+            BarisMenu(
               ikon: Icons.person_outline_rounded,
               judul: 'Ubah profil',
               saatDitekan: () => context.push('/ubah-profil'),
             ),
-            if (penyedia != null)
-              _Baris(
+            if (penyedia != null && !admin)
+              BarisMenu(
                 ikon: Icons.sell_outlined,
                 judul: 'Jasa dan harga',
                 saatDitekan: () => context.push('/kelola-jasa'),
-              ),
-            if (admin)
-              _Baris(
-                key: const Key('menu-admin'),
-                ikon: Icons.verified_user_outlined,
-                judul: 'Tinjau pendaftaran',
-                keterangan: menunggu == 0
-                    ? 'Tidak ada yang menunggu'
-                    : '$menunggu menunggu',
-                saatDitekan: () => context.push('/admin'),
               ),
           ]),
           const JudulBagian('Tampilan'),
@@ -132,13 +131,13 @@ class ProfilLayar extends ConsumerWidget {
           if (demo != null) ...[
             const JudulBagian('Mode demo'),
             _Kelompok([
-              _Baris(
+              BarisMenu(
                 key: const Key('ganti-akun'),
                 ikon: Icons.switch_account_outlined,
                 judul: 'Ganti akun contoh',
                 saatDitekan: () => _pilihAkun(context, demo),
               ),
-              _Baris(
+              BarisMenu(
                 ikon: Icons.restart_alt_rounded,
                 judul: 'Kembalikan data contoh',
                 saatDitekan: () {
@@ -254,32 +253,5 @@ class _Kelompok extends StatelessWidget {
         ],
       ],
     ),
-  );
-}
-
-class _Baris extends StatelessWidget {
-  const new({
-    required this.ikon,
-    required this.judul,
-    required this.saatDitekan,
-    this.keterangan,
-    super.key,
-  });
-
-  final IconData ikon;
-  final String judul;
-  final String? keterangan;
-  final VoidCallback saatDitekan;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    minTileHeight: 58,
-    leading: Icon(ikon, color: context.warna.tinta),
-    title: Text(judul, style: context.teks.titleSmall),
-    subtitle: keterangan == null
-        ? null
-        : Text(keterangan!, style: context.teks.bodySmall),
-    trailing: Icon(Icons.chevron_right_rounded, color: context.warna.redup),
-    onTap: saatDitekan,
   );
 }

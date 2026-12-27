@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:doit_app/core/tema/tema.dart';
 import 'package:doit_app/core/widget/dasar.dart';
 import 'package:doit_app/core/widget/navbar.dart';
@@ -32,7 +34,18 @@ const Map<AkunContoh, List<String>> _rute = {
     '/kelola-jasa',
     '/pendapatan',
   ],
-  AkunContoh.admin: ['/admin', '/admin/contoh-gilang'],
+  AkunContoh.admin: [
+    '/admin',
+    '/admin/pesanan',
+    '/admin/pesanan/contoh-laundry',
+    '/admin/pengguna',
+    '/admin/pengguna/demo-salsa',
+    '/admin/profil',
+    '/admin/tarif',
+    '/admin/pengumuman',
+    '/admin/tinjau',
+    '/admin/tinjau/contoh-gilang',
+  ],
 };
 
 void main() {
@@ -87,7 +100,13 @@ void main() {
   testWidgets('layar kosong berada di tengah area di atas navbar', (
     tester,
   ) async {
-    final app = await AppUji.buka(tester, sebagai: AkunContoh.admin);
+    final app = await AppUji.buka(tester, sebagai: AkunContoh.pelanggan);
+    final gudang = app.demo.gudang;
+    final isi = jsonDecode(gudang.keJson()) as Map<String, dynamic>;
+    for (final jalur in isi.keys.where((k) => k.startsWith('pesanan/'))) {
+      await gudang.hapus(jalur);
+    }
+    await app.tenang();
     for (final (rute, judul) in [
       ('/pesanan', 'Tidak ada pesanan berjalan'),
       ('/chat', 'Belum ada chat'),

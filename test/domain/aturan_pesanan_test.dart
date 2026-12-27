@@ -24,6 +24,7 @@ Pesanan _baru({
   penyediaNama: 'Salsa',
   status: StatusPesanan.menunggu,
   jumlah: jumlah,
+  tarifDasar: kategori.tarifDasar,
   hargaSatuan: kategori.hargaTengah,
   lokasi: const TitikLokasi(lat: 0, lng: 0, label: 'Kos'),
   jadwal: jadwal,

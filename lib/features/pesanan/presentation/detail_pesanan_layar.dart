@@ -8,11 +8,11 @@ import 'package:doit_app/features/akun/data/akun_repository.dart';
 import 'package:doit_app/features/foto/presentation/avatar.dart';
 import 'package:doit_app/features/pesanan/data/pesanan_repository.dart';
 import 'package:doit_app/features/pesanan/domain/aturan_pesanan.dart';
-import 'package:doit_app/features/pesanan/domain/kategori_jasa.dart';
 import 'package:doit_app/features/pesanan/domain/pesanan.dart';
 import 'package:doit_app/features/pesanan/presentation/gaya_pesanan.dart';
 import 'package:doit_app/features/pesanan/presentation/kartu_pesanan.dart';
 import 'package:doit_app/features/pesanan/presentation/lembar_pesanan.dart';
+import 'package:doit_app/features/pesanan/presentation/rincian_pesanan.dart';
 import 'package:doit_app/features/ulasan/presentation/lembar_ulasan.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -328,79 +328,7 @@ class _Isi extends StatelessWidget {
             ],
           ),
         ),
-        const JudulBagian('Detail'),
-        KartuDoIt(
-          child: Column(
-            children: [
-              BarisRincian('Jasa', p.kategori.nama),
-              BarisRincian(switch (p.kategori) {
-                KategoriJasa.antarJemput => 'Dijemput di',
-                KategoriJasa.laundry => 'Diambil di',
-                KategoriJasa.masak => 'Diantar ke',
-              }, p.lokasi.teks),
-              if (p.tujuan != null) BarisRincian('Tujuan', p.tujuan!.teks),
-              BarisRincian(
-                'Jadwal',
-                p.jadwal == null ? 'Secepatnya' : tanggalJam(p.jadwal!),
-              ),
-              if (p.catatan.isNotEmpty) BarisRincian('Catatan', p.catatan),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: () => launchUrl(
-                    Uri.parse(
-                      'https://www.openstreetmap.org/?mlat=${p.lokasi.lat}'
-                      '&mlon=${p.lokasi.lng}#map=18/${p.lokasi.lat}/'
-                      '${p.lokasi.lng}',
-                    ),
-                    mode: LaunchMode.externalApplication,
-                  ),
-                  icon: const Icon(Icons.map_outlined, size: 18),
-                  label: const Text('Lihat di peta'),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const JudulBagian('Biaya'),
-        KartuDoIt(
-          child: Column(
-            children: [
-              BarisRincian('Tarif dasar', rupiah(p.kategori.tarifDasar)),
-              BarisRincian(
-                '${angka(p.jumlahAkhir)} $satuan × ${rupiah(p.hargaSatuan)}',
-                rupiah(p.biayaAkhir - p.kategori.tarifDasar),
-              ),
-              const Divider(height: 18),
-              BarisRincian(
-                p.biayaPasti ? 'Biaya akhir' : 'Estimasi biaya',
-                rupiah(p.biayaAkhir),
-                tebal: true,
-              ),
-              if (p.biayaPasti)
-                BarisRincian(
-                  'Pembayaran',
-                  [
-                    if (p.metode != null) p.metode!.label,
-                    if (p.lunas) 'Lunas' else 'Belum lunas',
-                  ].join(' · '),
-                ),
-            ],
-          ),
-        ),
-        const JudulBagian('Riwayat'),
-        KartuDoIt(
-          child: Column(
-            children: [
-              for (final (i, r) in p.riwayat.reversed.indexed)
-                _BarisRiwayat(
-                  r,
-                  terbaru: i == 0,
-                  terakhir: i == p.riwayat.length - 1,
-                ),
-            ],
-          ),
-        ),
+        RincianPesanan(p),
       ],
     );
   }
@@ -453,63 +381,5 @@ class _Isi extends StatelessWidget {
             ? 'Belum sempat dijawab. Detailnya bisa dikirim ke Penyedia lain.'
             : 'Pesanan ini tidak sempat kamu jawab.',
     };
-  }
-}
-
-class _BarisRiwayat extends StatelessWidget {
-  const new(this.r, {required this.terbaru, required this.terakhir});
-
-  final Peristiwa r;
-  final bool terbaru;
-  final bool terakhir;
-
-  @override
-  Widget build(BuildContext context) {
-    final w = context.warna;
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Column(
-            children: [
-              const SizedBox(height: 5),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: terbaru ? WarnaDoIt.oranye : w.garis,
-                ),
-                child: const SizedBox.square(dimension: 11),
-              ),
-              if (!terakhir)
-                Expanded(
-                  child: ColoredBox(
-                    color: w.garis,
-                    child: const SizedBox(width: 2),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: terakhir ? 0 : 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(r.jenis.label, style: context.teks.titleSmall),
-                  Text(
-                    [
-                      tanggalJam(r.pada),
-                      if (r.keterangan.isNotEmpty) r.keterangan,
-                    ].join(' · '),
-                    style: context.teks.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

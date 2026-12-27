@@ -11,9 +11,12 @@ export function jumlahAkhir(d: Data): number {
   return k?.status === "berlaku" ? (k.jumlah as number) : (d.jumlah as number);
 }
 
-/** Rumusnya harus sama dengan `KategoriJasa.hitungBiaya` di app. */
+/** Rumusnya harus sama dengan `hitungBiaya` di app. */
 export function biayaAkhir(d: Data): number {
-  const dasar = tarif[d.kategori as Kategori].tarifDasar;
+  // Pesanan lama belum menyimpan tarif dasarnya sendiri.
+  const dasar =
+    (d.tarifDasar as number | undefined) ??
+    tarif[d.kategori as Kategori].tarifDasar;
   return (
     Math.round((dasar + (d.hargaSatuan as number) * jumlahAkhir(d)) / 100) * 100
   );

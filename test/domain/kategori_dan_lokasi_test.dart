@@ -1,29 +1,30 @@
 import 'package:doit_app/features/lokasi/domain/titik_lokasi.dart';
 import 'package:doit_app/features/pesanan/domain/kategori_jasa.dart';
+import 'package:doit_app/features/pesanan/domain/tarif.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('hitungBiaya', () {
     test('laundry 3 kg menjadi Rp21.000 dan 5 kg menjadi Rp33.000', () {
       int biaya(double kg) =>
-          KategoriJasa.laundry.hitungBiaya(hargaSatuan: 6000, jumlah: kg);
+          hitungBiaya(tarifDasar: 3000, hargaSatuan: 6000, jumlah: kg);
       expect(biaya(3), 21000);
       expect(biaya(5), 33000);
     });
 
     test('dibulatkan ke ratusan terdekat', () {
       expect(
-        KategoriJasa.laundry.hitungBiaya(hargaSatuan: 6500, jumlah: 4.3),
+        hitungBiaya(tarifDasar: 3000, hargaSatuan: 6500, jumlah: 4.3),
         31000,
       );
     });
   });
 
   test('harga di luar rentang DoIt ditolak', () {
-    expect(KategoriJasa.antarJemput.hargaDalamRentang(1999), isFalse);
-    expect(KategoriJasa.antarJemput.hargaDalamRentang(2000), isTrue);
-    expect(KategoriJasa.antarJemput.hargaDalamRentang(4000), isTrue);
-    expect(KategoriJasa.antarJemput.hargaDalamRentang(4001), isFalse);
+    expect(Tarif.bawaan(KategoriJasa.antarJemput).dalamRentang(1999), isFalse);
+    expect(Tarif.bawaan(KategoriJasa.antarJemput).dalamRentang(2000), isTrue);
+    expect(Tarif.bawaan(KategoriJasa.antarJemput).dalamRentang(4000), isTrue);
+    expect(Tarif.bawaan(KategoriJasa.antarJemput).dalamRentang(4001), isFalse);
   });
 
   group('jarak', () {

@@ -6,6 +6,7 @@ import 'package:doit_app/core/widget/dasar.dart';
 import 'package:doit_app/features/akun/data/akun_repository.dart';
 import 'package:doit_app/features/foto/presentation/avatar.dart';
 import 'package:doit_app/features/lokasi/domain/titik_lokasi.dart';
+import 'package:doit_app/features/pengaturan/data/pengaturan_repository.dart';
 import 'package:doit_app/features/penyedia/data/penyedia_repository.dart';
 import 'package:doit_app/features/penyedia/domain/penyedia.dart';
 import 'package:doit_app/features/pesanan/domain/kategori_jasa.dart';
@@ -83,6 +84,7 @@ class _Isi extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final w = context.warna;
+    final tarif = ref.watch(tarifProvider);
     final kos = ref.watch(penggunaProvider).value?.kos;
     final ulasan = ref.watch(ulasanProvider(p.id));
     return ListView(
@@ -162,7 +164,7 @@ class _Isi extends ConsumerWidget {
                       children: [
                         Text(e.key.nama, style: context.teks.titleSmall),
                         Text(
-                          'Tarif dasar ${rupiah(e.key.tarifDasar)}',
+                          'Tarif dasar ${rupiah(tarif[e.key]!.tarifDasar)}',
                           style: context.teks.bodySmall,
                         ),
                       ],

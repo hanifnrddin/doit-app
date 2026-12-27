@@ -50,16 +50,8 @@ export async function mulaiBayar(
   }
 
   // Tagihan lama dibatalkan supaya satu pesanan tidak terbayar dua kali.
-  const lama = await baca(env, `transaksi/${pesananId}`);
-  if (lama) {
-    const orderId = lama.data.orderId as string;
-    if (await selesaikan(env, orderId)) {
-      throw new Galat(409, "Pesanan ini sudah lunas.");
-    }
-    await fetch(`${alamatApi(env)}/${orderId}/cancel`, {
-      method: "POST",
-      headers: kepala(env),
-    });
+  if (await tutupTagihan(env, pesananId)) {
+    throw new Galat(409, "Pesanan ini sudah lunas.");
   }
 
   const biaya = biayaAkhir(p.data);
@@ -96,6 +88,25 @@ export async function mulaiBayar(
     dibuatPada: new Date(),
   });
   return { alamat: redirect_url };
+}
+
+/**
+ * Membatalkan tagihan yang masih terbuka. Mengembalikan `true` kalau ternyata
+ * sudah dibayar; pesanannya sekalian ditandai lunas.
+ */
+export async function tutupTagihan(
+  env: Env,
+  pesananId: string,
+): Promise<boolean> {
+  const t = await baca(env, `transaksi/${pesananId}`);
+  if (!t) return false;
+  const orderId = t.data.orderId as string;
+  if (await selesaikan(env, orderId)) return true;
+  await fetch(`${alamatApi(env)}/${orderId}/cancel`, {
+    method: "POST",
+    headers: kepala(env),
+  });
+  return false;
 }
 
 /** Dipanggil app setelah pengguna kembali dari halaman pembayaran. */

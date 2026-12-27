@@ -57,8 +57,7 @@ void main() {
 
   testWidgets('Admin menyetujui pendaftaran', (tester) async {
     final app = await AppUji.buka(tester, sebagai: AkunContoh.admin);
-    await app.ketukTeks('Profil');
-    await app.ketuk(find.byKey(const Key('menu-admin')));
+    await app.ketuk(find.byKey(const Key('tombol-tinjau')));
     await app.ketuk(find.byKey(const Key('daftar-contoh-gilang')));
     expect(find.text('24/531207/TK'), findsOneWidget);
     await app.ketukTeks('Setujui');

@@ -1,3 +1,4 @@
+import { lanjutkanAdmin } from "./admin";
 import { hapusFoto, muatFoto, simpanFoto } from "./foto";
 import { Galat } from "./galat";
 import { uidDariPermintaan } from "./google";
@@ -59,7 +60,11 @@ async function layani(permintaan: Request, env: Env): Promise<Response> {
   }
   if (rute === "POST /kabar") {
     const isi = await badan(permintaan);
-    await kabariLawan(env, uid, idPesanan(isi), isi.chat === true);
+    const id = idPesanan(isi);
+    const chat = isi.chat === true;
+    if (chat || !(await lanjutkanAdmin(env, uid, id))) {
+      await kabariLawan(env, uid, id, chat);
+    }
     return Response.json({ ok: true });
   }
   const foto = /^\/foto\/([A-Za-z0-9-]{1,64})$/.exec(pathname)?.[1];
