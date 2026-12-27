@@ -96,7 +96,7 @@ ThemeData temaDoIt(Brightness kecerahan) {
     textTheme: teks,
     scaffoldBackgroundColor: w.latar,
     extensions: [w],
-    splashFactory: InkSparkle.splashFactory,
+    splashFactory: InkRipple.splashFactory,
     appBarTheme: AppBarTheme(
       backgroundColor: Colors.transparent,
       elevation: 0,

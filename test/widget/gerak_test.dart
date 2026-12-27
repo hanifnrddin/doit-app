@@ -18,9 +18,18 @@ Widget _app(Widget isi, {bool tanpaAnimasi = false}) => MaterialApp(
   ),
 );
 
-double _tampak(WidgetTester tester, Finder f) => tester
-    .widget<Opacity>(find.ancestor(of: f, matching: find.byType(Opacity)).first)
-    .opacity;
+double _tampak(WidgetTester tester, Finder f) =>
+    tester.allRenderObjects.whereType<RenderNaik>().firstWhere((r) {
+      var cocok = false;
+      final tujuan = tester.renderObject(f);
+      void cari(RenderObject o) {
+        if (o == tujuan) cocok = true;
+        if (!cocok) o.visitChildren(cari);
+      }
+
+      cari(r);
+      return cocok;
+    }).tampak;
 
 void main() {
   setUpAll(muatFontUji);
@@ -90,7 +99,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 40));
     expect(judul, paintsExactlyCountTimes(#clipRect, 2));
-    await tester.pump(const Duration(milliseconds: 90));
+    await tester.pump(const Duration(milliseconds: 50));
     expect(judul, paintsExactlyCountTimes(#clipRect, 4));
     await tester.pumpAndSettle();
     expect(judul, paintsExactlyCountTimes(#clipRect, 0));

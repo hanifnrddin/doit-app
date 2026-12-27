@@ -122,7 +122,6 @@ class _BerandaPelanggan extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           Masuk(
-            kaca: true,
             child: Kaca(
               sudut: 30,
               padding: const EdgeInsets.fromLTRB(18, 6, 6, 6),
@@ -223,9 +222,7 @@ class _PilihanKategori extends StatelessWidget {
           child: Column(
             children: [
               Masuk(
-                kaca: true,
                 child: Sentuh(
-                  sudut: 20,
                   child: Kaca(
                     key: Key('kategori-${k.name}'),
                     sudut: 20,
@@ -292,7 +289,6 @@ class _BerandaPenyedia extends ConsumerWidget {
           const SizedBox(height: 16),
           Masuk(
             child: Sentuh(
-              sudut: Sudut.besar,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: WarnaDoIt.gradasiUtama,

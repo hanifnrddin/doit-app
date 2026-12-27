@@ -58,7 +58,6 @@ class KartuUtama extends StatelessWidget {
     };
     return Masuk(
       child: Sentuh(
-        sudut: Sudut.besar,
         child: DecoratedBox(
           decoration: BoxDecoration(
             gradient: WarnaDoIt.gradasiUtama,

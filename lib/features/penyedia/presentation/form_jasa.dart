@@ -53,6 +53,7 @@ class _KartuJasa extends StatelessWidget {
     final contoh = k == KategoriJasa.masak ? 2.0 : 3.0;
     final biaya = rupiah(k.hitungBiaya(hargaSatuan: h ?? 0, jumlah: contoh));
     return KartuDoIt(
+      potong: true,
       padding: const EdgeInsets.fromLTRB(6, 4, 6, 8),
       child: AnimatedSize(
         duration: Gerak.mati(context) ? Duration.zero : Gerak.pindah,

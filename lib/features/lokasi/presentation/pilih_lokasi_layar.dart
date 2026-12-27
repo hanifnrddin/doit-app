@@ -134,6 +134,7 @@ class _PilihLokasiLayarState extends ConsumerState<PilihLokasiLayar>
                       child: TombolKaca(
                         ikon: Icons.my_location_rounded,
                         label: 'Pakai lokasi saya',
+                        padat: true,
                         saatDitekan: _pakaiGps,
                       ),
                     ),

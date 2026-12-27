@@ -38,16 +38,15 @@ class NavbarDoIt extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final w = context.warna;
-    final solid = ref.watch(tampilanProvider.select((t) => t.solid));
+    final blur = ref.watch(
+      tampilanProvider.select((t) => t.efek == EfekVisual.penuh),
+    );
     final aman = MediaQuery.viewPaddingOf(context).bottom;
     final tinggiBar = tinggi + aman;
-    Widget dasar = ColoredBox(
-      color: solid ? w.permukaan : w.navbar,
-      child: const SizedBox.expand(),
-    );
-    if (!solid) {
+    Widget dasar = ColoredBox(color: w.navbar, child: const SizedBox.expand());
+    if (blur) {
       dasar = BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
         child: dasar,
       );
     }
@@ -64,8 +63,9 @@ class NavbarDoIt extends ConsumerWidget {
       height: tinggiBar + _tonjolan + 34,
       child: Stack(
         children: [
-          if (!solid)
-            const Positioned.fill(child: IgnorePointer(child: BlurBertahap())),
+          Positioned.fill(
+            child: IgnorePointer(child: PudarNavbar(blur: blur)),
+          ),
           Positioned(
             left: 0,
             right: 0,
@@ -79,9 +79,7 @@ class NavbarDoIt extends ConsumerWidget {
             bottom: 0,
             height: tinggiBar,
             child: IgnorePointer(
-              child: CustomPaint(
-                painter: _GarisNavbar(solid ? w.garis : w.garisNavbar),
-              ),
+              child: CustomPaint(painter: _GarisNavbar(w.garisNavbar)),
             ),
           ),
           Positioned(
@@ -223,10 +221,13 @@ class TombolTengah extends StatelessWidget {
   }
 }
 
-/// Blur yang makin kuat ke bawah. Disusun dari beberapa pita karena
-/// `BackdropFilter` tidak mendukung kekuatan blur yang berubah-ubah.
-class BlurBertahap extends StatelessWidget {
-  const new({super.key});
+/// Isi layar memudar ke warna latar saat mendekati navbar. Dengan [blur],
+/// ditambah blur yang makin kuat ke bawah; enam lapis, jadi hanya untuk
+/// [EfekVisual.penuh].
+class PudarNavbar extends StatelessWidget {
+  const new({required this.blur, super.key});
+
+  final bool blur;
 
   static const _kekuatan = <double>[0.6, 1.4, 2.6, 4.4, 7, 10];
 
@@ -236,31 +237,34 @@ class BlurBertahap extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        Column(
-          children: [
-            for (final s in _kekuatan)
-              Expanded(
-                child: ClipRect(
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(
-                      sigmaX: s,
-                      sigmaY: s,
-                      tileMode: TileMode.clamp,
+        if (blur)
+          Column(
+            children: [
+              for (final s in _kekuatan)
+                Expanded(
+                  child: ClipRect(
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(
+                        sigmaX: s,
+                        sigmaY: s,
+                        tileMode: TileMode.clamp,
+                      ),
+                      child: const SizedBox.expand(),
                     ),
-                    child: const SizedBox.expand(),
                   ),
                 ),
-              ),
-          ],
-        ),
+            ],
+          ),
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
+              stops: const [0, 0.35, 0.75],
               colors: [
                 latar.withValues(alpha: 0),
-                latar.withValues(alpha: 0.7),
+                latar.withValues(alpha: 0.6),
+                latar.withValues(alpha: 0.92),
               ],
             ),
           ),

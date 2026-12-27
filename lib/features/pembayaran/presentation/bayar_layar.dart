@@ -164,6 +164,7 @@ class _BayarLayarState extends ConsumerState<BayarLayar> with AksiLayar {
                         Padding(
                           padding: const EdgeInsets.only(bottom: 10),
                           child: KartuDoIt(
+                            potong: true,
                             padding: EdgeInsets.zero,
                             child: RadioListTile<MetodeBayar>(
                               key: Key('metode-${m.name}'),

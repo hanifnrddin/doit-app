@@ -167,6 +167,7 @@ class _FormProfilState extends ConsumerState<_FormProfil> with AksiLayar {
             ),
             const SizedBox(height: 14),
             KartuDoIt(
+              potong: true,
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
               child: SwitchListTile(
                 value: _izinkanWa,

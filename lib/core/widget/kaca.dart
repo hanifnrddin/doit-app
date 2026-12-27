@@ -1,21 +1,21 @@
-import 'dart:ui';
-
-import 'package:doit_app/core/tema/tampilan.dart';
 import 'package:doit_app/core/tema/tema.dart';
 import 'package:doit_app/core/tema/warna.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Permukaan kaca buram. Semua [Kaca] di bawah satu [LatarDoIt] berbagi satu
-/// lapisan blur supaya tetap ringan.
-class Kaca extends ConsumerWidget {
+/// Permukaan kaca di atas [LatarDoIt].
+///
+/// Sengaja tanpa `BackdropFilter`: latarnya gradasi halus, dan gradasi halus
+/// yang diburamkan hasilnya sama saja. Warna tembus pandang memberi tampilan
+/// yang sama tanpa biaya blur di setiap bingkai.
+class Kaca extends StatelessWidget {
   const new({
     required this.child,
     this.sudut = Sudut.sedang,
     this.padding = EdgeInsets.zero,
     this.saatDitekan,
     this.labelSemantik,
+    this.padat = false,
     super.key,
   });
 
@@ -25,40 +25,28 @@ class Kaca extends ConsumerWidget {
   final VoidCallback? saatDitekan;
   final String? labelSemantik;
 
+  /// Untuk latar yang ramai, misalnya peta.
+  final bool padat;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final w = context.warna;
-    final solid = ref.watch(tampilanProvider.select((t) => t.solid));
     final radius = BorderRadius.circular(sudut);
-    Widget isi = Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: saatDitekan,
-        borderRadius: radius,
-        child: Padding(padding: padding, child: child),
-      ),
-    );
-    isi = DecoratedBox(
-      decoration: BoxDecoration(
-        color: solid ? w.permukaan : w.kaca,
-        borderRadius: radius,
-        border: Border.all(color: solid ? w.garis : w.garisKaca),
-      ),
-      child: isi,
-    );
-    if (!solid) {
-      isi = ClipRRect(
-        borderRadius: radius,
-        child: BackdropFilter.grouped(
-          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-          child: isi,
-        ),
-      );
-    }
     return Semantics(
       button: saatDitekan != null,
       label: labelSemantik,
-      child: isi,
+      child: Material(
+        color: padat ? w.permukaan : w.kaca,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: padat ? w.garis : w.garisKaca),
+        ),
+        child: InkWell(
+          onTap: saatDitekan,
+          borderRadius: radius,
+          child: Padding(padding: padding, child: child),
+        ),
+      ),
     );
   }
 }
@@ -70,6 +58,7 @@ class TombolKaca extends StatelessWidget {
     required this.label,
     required this.saatDitekan,
     this.adaTitik = false,
+    this.padat = false,
     super.key,
   });
 
@@ -79,12 +68,14 @@ class TombolKaca extends StatelessWidget {
 
   /// Menampilkan titik oranye untuk hal yang belum dibaca.
   final bool adaTitik;
+  final bool padat;
 
   @override
   Widget build(BuildContext context) => Tooltip(
     message: label,
     child: Kaca(
       sudut: 24,
+      padat: padat,
       saatDitekan: saatDitekan,
       labelSemantik: label,
       child: SizedBox.square(
@@ -122,35 +113,33 @@ class LatarDoIt extends StatelessWidget {
     final w = context.warna;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: gayaSistem(Theme.of(context).brightness),
-      child: BackdropGroup(
-        child: ColoredBox(
-          color: w.latar,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Align(
-                alignment: Alignment.topCenter,
-                child: FractionallySizedBox(
-                  heightFactor: bagian,
-                  widthFactor: 1,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        stops: _titik,
-                        colors: [
-                          for (final k in _kuat)
-                            Color.lerp(w.latar, w.cahaya, k)!,
-                        ],
-                      ),
+      child: ColoredBox(
+        color: w.latar,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Align(
+              alignment: Alignment.topCenter,
+              child: FractionallySizedBox(
+                heightFactor: bagian,
+                widthFactor: 1,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: _titik,
+                      colors: [
+                        for (final k in _kuat)
+                          Color.lerp(w.latar, w.cahaya, k)!,
+                      ],
                     ),
                   ),
                 ),
               ),
-              child,
-            ],
-          ),
+            ),
+            child,
+          ],
         ),
       ),
     );

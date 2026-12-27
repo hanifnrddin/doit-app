@@ -12,13 +12,13 @@ import 'package:material_ui/material_ui.dart';
 /// Gerak mengikuti pengaturan "Hapus animasi" di HP: kalau aktif, semuanya
 /// langsung tampil di posisi akhir.
 abstract final class Gerak {
-  static const masuk = Duration(milliseconds: 520);
+  static const masuk = Duration(milliseconds: 420);
   static const pindah = Duration(milliseconds: 420);
   static const sentuh = Duration(milliseconds: 160);
 
   /// Jeda antar elemen yang muncul bersamaan.
-  static const jeda = Duration(milliseconds: 65);
-  static const _jedaMaks = Duration(milliseconds: 420);
+  static const jeda = Duration(milliseconds: 45);
+  static const _jedaMaks = Duration(milliseconds: 270);
 
   /// Cepat di awal lalu melambat panjang.
   static const Curve lengkung = Cubic(0.16, 1, 0.3, 1);
@@ -87,8 +87,10 @@ mixin _PemicuGulir<T extends StatefulWidget>
     final atas = kotak.localToGlobal(Offset.zero).dy;
     if (atas > tinggi * 0.94) return;
     // Muncul lagi dari atas saat menggulir balik: sudah pernah dilihat.
-    if (_posisi?.userScrollDirection == ScrollDirection.forward &&
-        atas < tinggi / 2) {
+    // Saat digulir cepat, animasi hanya membuat isinya terasa terlambat.
+    if (Scrollable.recommendDeferredLoadingForContext(context) ||
+        (_posisi?.userScrollDirection == ScrollDirection.forward &&
+            atas < tinggi / 2)) {
       _selesaikan();
       return;
     }
@@ -111,13 +113,9 @@ mixin _PemicuGulir<T extends StatefulWidget>
 
 /// Elemen yang naik dan muncul saat terlihat, bergiliran dengan tetangganya.
 class Masuk extends StatefulWidget {
-  const new({required this.child, this.kaca = false, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
-
-  /// Untuk widget dengan blur latar, yang tidak boleh dibuat transparan
-  /// karena blurnya akan berkedip. Gantinya membesar dari 85%.
-  final bool kaca;
 
   @override
   State<Masuk> createState() => _MasukState();
@@ -128,25 +126,81 @@ class _MasukState extends State<Masuk>
   @override
   Duration get durasi => Gerak.masuk;
 
+  // Isinya punya lapisan sendiri, jadi selama animasi hanya posisi dan
+  // transparansinya yang berubah: tidak ada build, layout, atau gambar ulang.
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: gerak,
-    child: widget.child,
-    builder: (context, anak) {
-      final t = Gerak.lengkung.transform(kemajuan);
-      final kaca = widget.kaca;
-      return Opacity(
-        opacity: kaca ? (kemajuan > 0 ? 1 : 0) : t,
-        child: Transform.translate(
-          offset: Offset(0, kaca ? 0 : 26 * (1 - t)),
-          child: Transform.scale(
-            scale: kaca ? 0.85 + 0.15 * t : 0.97 + 0.03 * t,
-            child: anak,
-          ),
-        ),
-      );
-    },
+  Widget build(BuildContext context) => _Naik(
+    gerak: gerak,
+    maju: () => Gerak.lengkung.transform(kemajuan),
+    child: RepaintBoundary(child: widget.child),
   );
+}
+
+class _Naik extends SingleChildRenderObjectWidget {
+  const new({required this.gerak, required this.maju, super.child});
+
+  final Listenable gerak;
+  final ValueGetter<double> maju;
+
+  @override
+  RenderNaik createRenderObject(BuildContext context) =>
+      RenderNaik(gerak, maju);
+}
+
+class RenderNaik extends RenderProxyBox {
+  new(this._gerak, this._maju);
+
+  static const double _jarak = 22;
+
+  // Keduanya milik State yang sama seumur hidupnya, jadi tidak perlu diganti.
+  final Listenable _gerak;
+  final ValueGetter<double> _maju;
+
+  /// 0 belum terlihat, 1 sudah di tempatnya.
+  double get tampak => _maju();
+
+  bool get _bergerak => tampak > 0 && tampak < 1;
+
+  @override
+  bool get alwaysNeedsCompositing => child != null && _bergerak;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _gerak.addListener(_berubah);
+  }
+
+  @override
+  void detach() {
+    _gerak.removeListener(_berubah);
+    super.detach();
+  }
+
+  void _berubah() {
+    markNeedsCompositingBitsUpdate();
+    markNeedsPaint();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final anak = child;
+    final t = tampak;
+    if (anak == null || t == 0) {
+      layer = null;
+      return;
+    }
+    if (t == 1) {
+      layer = null;
+      context.paintChild(anak, offset);
+      return;
+    }
+    layer = context.pushOpacity(
+      offset + Offset(0, _jarak * (1 - t)),
+      (t * 255).round(),
+      (c, o) => c.paintChild(anak, o),
+      oldLayer: layer as OpacityLayer?,
+    );
+  }
 }
 
 /// Judul yang muncul kata demi kata: tiap kata naik dari balik garisnya.
@@ -166,8 +220,8 @@ class JudulPerKata extends StatefulWidget {
 
 class _JudulPerKataState extends State<JudulPerKata>
     with SingleTickerProviderStateMixin, _PemicuGulir {
-  static const int _perKata = 85;
-  static const int _satuKata = 560;
+  static const int _perKata = 60;
+  static const int _satuKata = 440;
 
   @override
   Duration get durasi =>
@@ -258,26 +312,22 @@ class _RenderPerKata extends RenderProxyBox {
         context.canvas
           ..save()
           ..clipRect(r)
-          ..saveLayer(r, Paint()..color = Color.fromRGBO(0, 0, 0, maju))
           ..translate(0, r.height * (1 - maju))
           // Dipotong lagi setelah digeser, supaya baris di atasnya tidak ikut
           // terlihat.
           ..clipRect(r);
         context.paintChild(child!, offset);
-        context.canvas
-          ..restore()
-          ..restore();
+        context.canvas.restore();
       }
     }
   }
 }
 
-/// Kartu mengecil sedikit saat ditekan, dan terangkat saat disorot mouse.
+/// Kartu mengecil sedikit saat ditekan, dan membesar saat disorot mouse.
 class Sentuh extends StatefulWidget {
-  const new({required this.child, this.sudut = Sudut.sedang, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
-  final double sudut;
 
   @override
   State<Sentuh> createState() => _SentuhState();
@@ -293,7 +343,6 @@ class _SentuhState extends State<Sentuh> {
 
   @override
   Widget build(BuildContext context) {
-    final durasi = Gerak.mati(context) ? Duration.zero : Gerak.sentuh;
     return MouseRegion(
       onEnter: (_) => setState(() => _sorot = true),
       onExit: (_) => setState(() => _sorot = false),
@@ -310,23 +359,9 @@ class _SentuhState extends State<Sentuh> {
         },
         child: AnimatedScale(
           scale: _tekan != null ? 0.97 : (_sorot ? 1.012 : 1),
-          duration: durasi,
+          duration: Gerak.mati(context) ? Duration.zero : Gerak.sentuh,
           curve: Curves.easeOut,
-          child: AnimatedContainer(
-            duration: durasi,
-            curve: Curves.easeOut,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(widget.sudut),
-              boxShadow: [
-                BoxShadow(
-                  color: Color.fromRGBO(60, 28, 8, _sorot ? 0.14 : 0),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: widget.child,
-          ),
+          child: widget.child,
         ),
       ),
     );
@@ -368,7 +403,8 @@ class _PindahHalusState extends State<PindahHalus>
     gerak: _gerak,
     gulir: Scrollable.of(context),
     mati: Gerak.mati(context),
-    child: widget.child,
+    // Isinya tidak ikut digambar ulang saat daftar digulir.
+    child: RepaintBoundary(child: widget.child),
   );
 }
 

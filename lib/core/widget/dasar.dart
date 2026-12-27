@@ -16,6 +16,7 @@ class KartuDoIt extends StatelessWidget {
     this.padding = const EdgeInsets.all(16),
     this.saatDitekan,
     this.warna,
+    this.potong = false,
     super.key,
   });
 
@@ -24,14 +25,19 @@ class KartuDoIt extends StatelessWidget {
   final VoidCallback? saatDitekan;
   final Color? warna;
 
+  /// Memotong isi di sudut kartu. Hanya untuk isi yang menyentuh tepi, seperti
+  /// deretan `ListTile`, karena pemotongan menambah kerja di setiap bingkai.
+  final bool potong;
+
   @override
   Widget build(BuildContext context) {
     final kartu = Material(
       color: warna ?? context.warna.permukaan,
       borderRadius: BorderRadius.circular(Sudut.sedang),
-      clipBehavior: Clip.antiAlias,
+      clipBehavior: potong ? Clip.antiAlias : Clip.none,
       child: InkWell(
         onTap: saatDitekan,
+        borderRadius: BorderRadius.circular(Sudut.sedang),
         child: Padding(padding: padding, child: child),
       ),
     );
@@ -127,23 +133,41 @@ class LayarDoIt extends StatelessWidget {
   );
 }
 
-/// Memudarkan isi yang bergulir tepat sebelum tombol bawah.
+/// Memudarkan isi yang bergulir tepat sebelum tombol bawah. Digambar sebagai
+/// gradasi di atas isi, bukan `ShaderMask` yang menyalin seluruh layar.
 class _PudarBawah extends StatelessWidget {
   const new({required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => ShaderMask(
-    blendMode: BlendMode.dstIn,
-    shaderCallback: (kotak) => LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: const [Colors.black, Colors.black, Colors.transparent],
-      stops: [0, 1 - 28 / kotak.height.clamp(29, double.infinity), 1],
-    ).createShader(kotak),
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    final latar = context.warna.latar;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        child,
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: IgnorePointer(
+            child: SizedBox(
+              height: 28,
+              width: double.infinity,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [latar.withValues(alpha: 0), latar],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// Tombol utama selebar layar yang menampilkan proses.

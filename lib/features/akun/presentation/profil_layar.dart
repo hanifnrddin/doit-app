@@ -111,21 +111,22 @@ class ProfilLayar extends ConsumerWidget {
               ],
             ),
           ),
+          const SizedBox(height: 16),
+          Text('Efek visual', style: context.teks.titleSmall),
+          const SizedBox(height: 2),
+          Text(
+            'Penuh menambahkan blur asli di navbar, tapi gulirnya lebih berat.',
+            style: context.teks.bodySmall,
+          ),
           const SizedBox(height: 10),
-          KartuDoIt(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            child: SwitchListTile(
-              value: tampilan.solid,
-              onChanged: (v) =>
-                  ref.read(tampilanProvider.notifier).aturSolid(solid: v),
-              title: Text(
-                'Kurangi efek transparan',
-                style: context.teks.titleSmall,
-              ),
-              subtitle: Text(
-                'Lebih ringan untuk HP lama dan lebih mudah dibaca.',
-                style: context.teks.bodySmall,
-              ),
+          Masuk(
+            child: PilihanGeser<EfekVisual>(
+              dipilih: tampilan.efek,
+              saatPilih: (e) => ref.read(tampilanProvider.notifier).aturEfek(e),
+              pilihan: [
+                for (final e in EfekVisual.values)
+                  (nilai: e, label: e.label, ikon: null, kunci: null),
+              ],
             ),
           ),
           if (demo != null) ...[
@@ -243,6 +244,7 @@ class _Kelompok extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => KartuDoIt(
+    potong: true,
     padding: EdgeInsets.zero,
     child: Column(
       children: [
